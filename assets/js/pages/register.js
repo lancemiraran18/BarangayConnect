@@ -1,7 +1,7 @@
 import { db } from '../lib/supabase.js';
 import { currentProfile, homeFor } from '../lib/auth.js';
-import { uploadId } from '../lib/data.js';
-import { detailFields, readDetails, showErrors } from '../lib/forms.js';
+import { uploadId, getSettings } from '../lib/data.js';
+import { detailFields, readDetails, showErrors, wirePasswordToggles, wirePhotoPreview } from '../lib/forms.js';
 import { mountShell, busy, flash, $ } from '../lib/ui.js';
 import { friendly } from '../lib/format.js';
 
@@ -10,6 +10,9 @@ if (existing) location.replace(homeFor(existing));
 await mountShell({ profile: null });
 
 $('#details').insertAdjacentHTML('beforeend', detailFields());
+$('#side-brgy').textContent = `Barangay ${(await getSettings()).barangay_name}`;
+wirePasswordToggles();
+wirePhotoPreview($('#id_photo'), $('#photo-preview'));
 
 const form = $('#register');
 const errorBox = $('#form-error');
@@ -38,7 +41,7 @@ form.addEventListener('submit', async (e) => {
       return;
     }
     if (!data.session) {
-      $('#form-panel').hidden = true;
+      form.hidden = true;
       $('#done').hidden = false;
       return;
     }

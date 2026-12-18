@@ -1,28 +1,31 @@
 /* Design tokens: change the look of the whole site here. */
 :root {
-  --bg: #f1f4f8;
+  --paper: #eff0f3;
   --surface: #ffffff;
-  --surface-2: #f6f8fb;
-  --line: #d8dee6;
-  --line-strong: #b4bdca;
+  --surface-2: #f7f8fa;
+  --line: #d6d9e0;
+  --line-strong: #aeb4c0;
 
-  --ink: #1c2733;
-  --ink-2: #425061;
-  --ink-3: #5b697c;
+  --ink: #15233f;
+  --ink-2: #435068;
+  --ink-3: #5a6578;
 
-  --brand: #1b4f8f;
-  --brand-dark: #123a6c;
-  --brand-tint: #e6eef8;
+  --navy: #14284b;
+  --navy-2: #1d3a68;
+  --brand: #1d4f9f;
+  --brand-dark: #143d7e;
+  --brand-tint: #e4ebf7;
+  --sun: #f2b800;
 
-  --ok: #17704a;
-  --ok-tint: #e2f2ea;
-  --warn: #85560a;
-  --warn-tint: #fbf0d6;
-  --bad: #b0261f;
-  --bad-tint: #fbe6e4;
+  --ok: #1a6b45;
+  --ok-tint: #e1f0e8;
+  --warn: #7f5200;
+  --warn-tint: #fbefcf;
+  --bad: #a9271f;
+  --bad-tint: #f9e3e0;
 
-  --radius-s: 6px;
-  --radius-m: 8px;
+  --radius-s: 4px;
+  --radius-m: 6px;
 
   --font-ui: "Public Sans Variable", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
   --font-doc: "Source Serif 4 Variable", Georgia, "Times New Roman", serif;
@@ -34,4 +37,5 @@
   --space-5: 24px;
   --space-6: 32px;
   --space-7: 48px;
+  --space-8: 72px;
 }

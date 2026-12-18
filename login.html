@@ -9,10 +9,21 @@
 <body>
   <header id="shell"></header>
   <main id="main" class="page">
-    <div class="auth">
-      <h1>Log in</h1>
-      <p class="lead">Residents and barangay staff use the same form.</p>
-      <div class="panel">
+    <div class="auth-grid">
+      <aside class="auth-side">
+        <h2 id="side-brgy">Barangay</h2>
+        <p>Request certificates online. Residents and barangay staff log in here.</p>
+        <ol>
+          <li><b>Register with a valid ID</b>Staff confirm that you live in the barangay.</li>
+          <li><b>Send a request</b>Residency, indigency, or clearance.</li>
+          <li><b>Get a text message</b>Then sign and collect it at the hall.</li>
+        </ol>
+      </aside>
+
+      <div class="auth-form">
+        <h1>Log in</h1>
+        <p class="lead">Use the email and password you registered with.</p>
+
         <form class="form" id="login" novalidate>
           <div class="notice bad" id="login-error" role="alert" hidden></div>
           <div class="field">
@@ -21,14 +32,33 @@
           </div>
           <div class="field">
             <label for="password">Password</label>
-            <input id="password" name="password" type="password" autocomplete="current-password" required>
+            <div class="pw">
+              <input id="password" name="password" type="password" autocomplete="current-password" required>
+              <button type="button" aria-pressed="false">Show</button>
+            </div>
           </div>
-          <button class="btn btn-primary btn-lg" type="submit">Log in</button>
+          <div class="row-actions" style="justify-content: space-between">
+            <button class="btn btn-primary btn-lg" type="submit">Log in</button>
+            <button class="link-btn" type="button" id="forgot-toggle">Forgot password?</button>
+          </div>
         </form>
+
+        <form class="form" id="forgot" novalidate hidden style="margin-top: var(--space-5); padding-top: var(--space-5); border-top: 1px solid var(--line)">
+          <h2>Reset your password</h2>
+          <p class="muted">Enter your email. If it is registered, we send a link to choose a new password.</p>
+          <div class="notice ok" id="forgot-done" role="status" hidden>If that email is registered, a reset link is on its way. Check your inbox and spam folder.</div>
+          <div class="field">
+            <label for="forgot-email">Email</label>
+            <input id="forgot-email" type="email" autocomplete="email" required>
+          </div>
+          <div><button class="btn" type="submit">Send reset link</button></div>
+        </form>
+
+        <p class="alt">New here? <a href="/register.html">Create an account</a></p>
       </div>
-      <p class="alt">New here? <a href="/register.html">Create an account</a></p>
     </div>
   </main>
+  <footer id="foot"></footer>
   <script src="/assets/js/vendor/supabase.js"></script>
   <script type="module" src="/assets/js/pages/login.js"></script>
 </body>

@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Your account | BarangayConnect</title>
+  <link rel="stylesheet" href="/assets/css/app.css">
+</head>
+<body>
+  <header id="shell"></header>
+  <main id="main" class="page narrow">
+    <div class="page-head"><div><h1>Your account</h1></div></div>
+    <div class="stack">
+      <section class="panel">
+        <h2>Your details</h2>
+        <dl class="facts" id="facts" style="margin-top: var(--space-4)"></dl>
+        <p class="small muted" style="margin-top: var(--space-4)">To change your name, address, or mobile number, ask the barangay hall. This keeps certificates accurate.</p>
+      </section>
+
+      <section class="panel">
+        <h2>Change password</h2>
+        <form class="form" id="password-form" novalidate style="margin-top: var(--space-4)">
+          <div class="field">
+            <label for="password">New password</label>
+            <div class="pw"><input id="password" name="password" type="password" autocomplete="new-password" required><button type="button" aria-pressed="false">Show</button></div>
+            <p class="hint">At least 8 characters. Pick one you do not use anywhere else.</p>
+            <p class="error-text" data-for="password" hidden></p>
+          </div>
+          <div class="field">
+            <label for="confirm">Repeat new password</label>
+            <div class="pw"><input id="confirm" name="confirm" type="password" autocomplete="new-password" required><button type="button" aria-pressed="false">Show</button></div>
+            <p class="error-text" data-for="confirm" hidden></p>
+          </div>
+          <div><button class="btn btn-primary" type="submit">Save new password</button></div>
+        </form>
+      </section>
+    </div>
+  </main>
+  <script src="/assets/js/vendor/supabase.js"></script>
+  <script type="module" src="/assets/js/pages/account.js"></script>
+</body>
+</html>

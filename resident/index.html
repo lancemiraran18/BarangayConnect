@@ -9,24 +9,26 @@
 <body>
   <header id="shell"></header>
   <main id="main" class="page">
-    <div class="page-head">
-      <div><h1>My requests</h1><p id="subtitle"></p></div>
-      <a class="btn btn-primary" id="new-btn" href="/resident/new-request.html" hidden>New request</a>
+    <div class="greeting">
+      <h1 id="hello">Hello.</h1>
+      <p id="subtitle"></p>
     </div>
 
+    <div id="next"></div>
     <div id="account" class="stack"></div>
 
-    <div class="panel flush" id="requests" hidden>
+    <section id="requests" hidden>
+      <div class="page-head" style="margin-bottom: var(--space-3)">
+        <h2>Your requests</h2>
+        <a class="btn btn-primary" id="new-btn" href="/resident/new-request.html">New request</a>
+      </div>
       <div class="tabs" id="tabs" role="tablist" aria-label="Filter requests"></div>
-      <table class="table">
-        <thead><tr><th>Request</th><th>Certificate</th><th>Status</th><th><span class="sr-only">Actions</span></th></tr></thead>
-        <tbody id="rows"></tbody>
-      </table>
-      <div class="empty" id="empty" hidden>
+      <div class="stubs" id="stubs" style="margin-top: var(--space-4)"></div>
+      <div class="panel empty" id="empty" hidden>
         <h3>No requests here</h3>
         <p>When you send a request, you can follow it on this page.</p>
       </div>
-    </div>
+    </section>
   </main>
   <script src="/assets/js/vendor/supabase.js"></script>
   <script type="module" src="/assets/js/pages/resident-home.js"></script>

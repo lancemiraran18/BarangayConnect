@@ -1,7 +1,8 @@
 import { db } from '../lib/supabase.js';
 import { guard } from '../lib/auth.js';
 import { rpc, fetchAll, signedIdUrl } from '../lib/data.js';
-import { mountShell, badge, busy, askReason, toast, toastError, $ } from '../lib/ui.js';
+import { detailView } from '../lib/detail.js';
+import { mountShell, badge, busy, askReason, skeleton, toast, toastError, $ } from '../lib/ui.js';
 import { ACCOUNT_STATUS, esc, fmtDate, ageOn } from '../lib/format.js';
 
 const profile = await guard('staff');
@@ -17,7 +18,11 @@ const TABS = {
 let rows = [];
 let tab = 'pending';
 let currentId = null;
-const dlg = $('#detail');
+const view = detailView({
+  pane: $('#pane'),
+  dialog: $('#detail'),
+  emptyHtml: '<div class="pane-empty">Select a resident from the list to check their ID.</div>',
+});
 
 function render() {
   const count = (statuses) => rows.filter((r) => !statuses || statuses.includes(r.status)).length;
@@ -33,7 +38,7 @@ function render() {
     .sort((a, b) => (tab === 'pending' ? 1 : -1) * (new Date(a.created_at) - new Date(b.created_at)));
 
   $('#rows').innerHTML = list.map((r) => `
-    <tr class="click" data-id="${r.id}">
+    <tr class="click${view.wide && r.id === currentId ? ' selected' : ''}" data-id="${r.id}">
       <td data-label="Resident">${esc(r.full_name || r.email)}<span class="sub">${esc(r.phone)}</span></td>
       <td data-label="Address">${esc(r.address)}</td>
       <td data-label="Registered">${fmtDate(r.created_at)}</td>
@@ -45,6 +50,7 @@ function render() {
 }
 
 async function load() {
+  if (!rows.length) $('#rows').innerHTML = skeleton(5);
   try {
     rows = await fetchAll(() => db.from('profiles')
       .select('id, email, full_name, birthdate, sex, address, phone, id_photo_path, status, reject_reason, created_at')
@@ -55,12 +61,18 @@ async function load() {
   }
 }
 
+function closeDetail() {
+  currentId = null;
+  view.close();
+  render();
+}
+
 async function openDetail(id) {
   const r = rows.find((x) => x.id === id);
   if (!r) return;
   currentId = id;
   const canDecide = r.status !== 'approved';
-  dlg.innerHTML = `
+  view.show(`
     <div class="dialog-head">
       <div><h2>${esc(r.full_name || r.email)}</h2><p class="muted small">${esc(r.email)}</p></div>
       <button class="btn btn-quiet btn-sm" type="button" data-close>Close</button>
@@ -79,8 +91,8 @@ async function openDetail(id) {
     <div class="dialog-actions">
       ${canDecide ? '<button class="btn btn-danger" type="button" data-act="reject">Reject</button>' : ''}
       ${canDecide ? `<button class="btn btn-primary" type="button" data-act="approve"${r.id_photo_path ? '' : ' disabled'}>Approve resident</button>` : ''}
-    </div>`;
-  if (!dlg.open) dlg.showModal();
+    </div>`);
+  render();
 
   const url = await signedIdUrl(r.id_photo_path);
   const box = $('#id-box');
@@ -105,8 +117,8 @@ const ACTIONS = {
   },
 };
 
-dlg.addEventListener('click', async (e) => {
-  if (e.target.closest('[data-close]')) return dlg.close();
+view.onClick(async (e) => {
+  if (e.target.closest('[data-close]')) return closeDetail();
   const button = e.target.closest('[data-act]');
   if (!button) return;
   const r = rows.find((x) => x.id === currentId);
@@ -114,7 +126,7 @@ dlg.addEventListener('click', async (e) => {
     try {
       if ((await ACTIONS[button.dataset.act](r)) === false) return;
       await load();
-      dlg.close();
+      closeDetail();
     } catch (err) {
       toastError(err);
     }

@@ -67,3 +67,33 @@ export function showErrors(form, errors) {
   form.querySelector('[aria-invalid="true"]')?.focus();
   return Object.keys(errors).length > 0;
 }
+
+// "Show" and "Hide" buttons on password fields (markup: <div class="pw"><input><button type="button">Show</button></div>).
+export function wirePasswordToggles(root = document) {
+  root.querySelectorAll('.pw button').forEach((button) => {
+    button.addEventListener('click', () => {
+      const input = button.parentElement.querySelector('input');
+      const show = input.type === 'password';
+      input.type = show ? 'text' : 'password';
+      button.textContent = show ? 'Hide' : 'Show';
+      button.setAttribute('aria-pressed', String(show));
+    });
+  });
+}
+
+// Shows a small preview of the chosen photo so people can see it is the right one and readable.
+export function wirePhotoPreview(input, container) {
+  let url;
+  input.addEventListener('change', () => {
+    if (url) URL.revokeObjectURL(url);
+    const file = input.files[0];
+    container.innerHTML = '';
+    if (!file || !file.type.startsWith('image/')) return;
+    url = URL.createObjectURL(file);
+    const img = document.createElement('img');
+    img.className = 'photo-preview';
+    img.alt = 'Preview of the chosen ID photo';
+    img.src = url;
+    container.append(img);
+  });
+}

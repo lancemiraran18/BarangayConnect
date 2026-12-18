@@ -1,7 +1,8 @@
 import { db } from '../lib/supabase.js';
 import { guard } from '../lib/auth.js';
 import { rpc, fetchAll, sendSms } from '../lib/data.js';
-import { mountShell, badge, busy, askReason, toast, toastError, $ } from '../lib/ui.js';
+import { detailView } from '../lib/detail.js';
+import { mountShell, badge, busy, askReason, skeleton, toast, toastError, $ } from '../lib/ui.js';
 import { REQUEST_STATUS, TYPES, esc, fmtDate, fmtDateTime, ageOn } from '../lib/format.js';
 
 const profile = await guard('staff');
@@ -24,7 +25,7 @@ const QUEUE_TABS = ['pending', 'approved', 'ready'];
 let rows = [];
 let tab = 'pending';
 let currentId = null;
-const dlg = $('#detail');
+const view = detailView({ pane: $('#pane'), dialog: $('#detail') });
 const one = (v) => (Array.isArray(v) ? v[0] : v) || null;
 
 $('#type-filter').insertAdjacentHTML('beforeend', Object.entries(TYPES).map(([k, t]) => `<option value="${k}">${esc(t.label)}</option>`).join(''));
@@ -46,19 +47,19 @@ function visibleRows() {
 function render() {
   const count = (statuses) => rows.filter((r) => !statuses || statuses.includes(r.status)).length;
   const monthAgo = Date.now() - 30 * 864e5;
-  $('#figures').innerHTML = [
-    ['To review', count(['pending'])],
-    ['To sign', count(['approved'])],
-    ['Ready for pickup', count(['ready'])],
-    ['Released in 30 days', rows.filter((r) => r.status === 'released' && new Date(r.released_at) > monthAgo).length],
-  ].map(([label, n]) => `<div class="figure"><b>${n}</b><span>${label}</span></div>`).join('');
+  $('#desk').innerHTML = [
+    ['pending', 'To review', count(['pending'])],
+    ['approved', 'To sign', count(['approved'])],
+    ['ready', 'Ready for pickup', count(['ready'])],
+    ['released', 'Released in 30 days', rows.filter((r) => r.status === 'released' && new Date(r.released_at) > monthAgo).length],
+  ].map(([key, label, n]) => `<button class="desk-item" type="button" data-tab="${key}" aria-pressed="${key === tab}"><b>${n}</b>${label}</button>`).join('');
 
   $('#tabs').innerHTML = Object.entries(TABS).map(([key, t]) =>
     `<button class="tab" role="tab" data-tab="${key}" aria-selected="${key === tab}">${t.label}<span class="count">${count(t.statuses)}</span></button>`).join('');
 
   const list = visibleRows();
   $('#rows').innerHTML = list.map((r) => `
-    <tr class="click" data-id="${r.id}">
+    <tr class="click${view.wide && r.id === currentId ? ' selected' : ''}" data-id="${r.id}">
       <td data-label="Request"><span class="ref">${esc(r.ref_no)}</span><span class="sub">${fmtDate(r.created_at)}</span></td>
       <td data-label="Resident">${esc(r.resident?.full_name)}<span class="sub">${esc(r.resident?.phone)}</span></td>
       <td data-label="Certificate">${esc(TYPES[r.type]?.label)}<span class="sub">${esc(r.purpose)}</span></td>
@@ -70,6 +71,7 @@ function render() {
 }
 
 async function load() {
+  if (!rows.length) $('#rows').innerHTML = skeleton(5);
   try {
     rows = await fetchAll(() => db.from('requests').select(SELECT).order('created_at', { ascending: false }).order('id'));
     render();
@@ -78,8 +80,8 @@ async function load() {
   }
 }
 
-$('#tabs').addEventListener('click', (e) => {
-  const t = e.target.closest('[data-tab]');
+document.addEventListener('click', (e) => {
+  const t = e.target.closest('#tabs [data-tab], #desk [data-tab]');
   if (t) { tab = t.dataset.tab; render(); }
 });
 $('#q').addEventListener('input', render);
@@ -116,7 +118,7 @@ function openDetail(id) {
     ['Released', r.released_at],
   ].filter(([, when]) => when);
 
-  dlg.innerHTML = `
+  const html = `
     <div class="dialog-head">
       <div><h2>${esc(TYPES[r.type]?.label)}</h2><p class="muted small">${esc(r.ref_no)}</p></div>
       <button class="btn btn-quiet btn-sm" type="button" data-close>Close</button>
@@ -139,8 +141,15 @@ function openDetail(id) {
         : ''}
     </div>
     <div class="dialog-actions">${actionsFor(r)}</div>`;
-  if (!dlg.open) dlg.showModal();
+  view.show(html);
+  render();
   if ($('#sms-line')) showSmsLine(r.id);
+}
+
+function closeDetail() {
+  currentId = null;
+  view.close();
+  render();
 }
 
 async function showSmsLine(requestId) {
@@ -177,7 +186,7 @@ const ACTIONS = {
     await rpc('review_request', { p_id: r.id, p_approve: false, p_reason: reason });
     toast('Request rejected.');
     await load();
-    dlg.close();
+    closeDetail();
   },
   async ready(r) {
     await rpc('mark_ready', { p_id: r.id });
@@ -193,7 +202,7 @@ const ACTIONS = {
     await rpc('mark_released', { p_id: r.id });
     toast('Marked as released.');
     await load();
-    dlg.close();
+    closeDetail();
   },
   async revoke(r) {
     const reason = await askReason({ title: 'Cancel this certificate', label: 'Reason', confirmText: 'Cancel certificate' });
@@ -201,12 +210,12 @@ const ACTIONS = {
     await rpc('revoke_certificate', { p_id: r.id, p_reason: reason });
     toast('Certificate cancelled. Its QR code now shows as cancelled.');
     await load();
-    dlg.close();
+    closeDetail();
   },
 };
 
-dlg.addEventListener('click', async (e) => {
-  if (e.target.closest('[data-close]')) return dlg.close();
+view.onClick(async (e) => {
+  if (e.target.closest('[data-close]')) return closeDetail();
   const button = e.target.closest('[data-act]');
   if (!button) return;
   const r = rows.find((x) => x.id === currentId);

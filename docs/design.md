@@ -19,6 +19,10 @@ Reduce queues and paperwork at a barangay hall. Residents request certificates o
 - The signature happens on paper. The system never marks a certificate as signed; "ready for pickup" means signed and waiting.
 - SMS runs in a server function so the Semaphore key stays secret. A missing key never blocks the workflow.
 
+## Look and feel
+
+The site borrows from a barangay hall counter: a navy header with a thin flag-colored strip, serif headings like a printed form, and plain ledger tables for staff. Each resident request is drawn as a claim stub, like a queue ticket, with a four-step tracker (sent, reviewed, ready, collected). Staff see the request list and the selected request side by side on a wide screen, and in a dialog on a phone.
+
 ## Request flow
 
 ```

@@ -12,6 +12,7 @@
     <div class="page-head">
       <div><h1>Residents</h1><p>Check each new resident's ID before they can request certificates.</p></div>
     </div>
+    <div class="split">
     <div class="panel flush">
       <div class="tabs" id="tabs" role="tablist" aria-label="Account status"></div>
       <div class="toolbar">
@@ -23,6 +24,8 @@
         <tbody id="rows"></tbody>
       </table>
       <div class="empty" id="empty" hidden><h3>Nothing here</h3><p>No residents match this view.</p></div>
+    </div>
+    <aside class="pane" id="pane" aria-live="polite" aria-label="Resident details"></aside>
     </div>
   </main>
   <dialog id="detail" aria-label="Resident details"></dialog>

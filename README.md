@@ -10,15 +10,10 @@ The site is plain HTML, CSS, and JavaScript with no build step. Supabase provide
 2. **Create the database.** Open SQL Editor, paste all of `supabase/schema.sql`, and run it. It is safe to run again later.
 3. **Email confirmation.** In Authentication, Providers, Email, turn off "Confirm email". Residents can then upload their ID photo right after they sign up. If you leave it on, residents confirm their email first and upload the photo after their first login. Both work.
 4. **Connect the site.** `assets/js/config.js` holds your project URL and publishable key (Project Settings, API Keys). The publishable key starts with `sb_publishable_` and is safe in a web page. Never put a secret or service_role key there.
-5. **Make the first admin.** Register on the site, then run this in SQL Editor with your own email:
-
-   ```sql
-   update public.profiles set role = 'admin', status = 'approved' where email = 'you@example.com';
-   ```
-
+5. **Make the first admin.** In Authentication, Users, choose Add user, Create new user. Enter the admin's email and a password, and tick "Auto Confirm User". Then paste `supabase/make-admin.sql` into SQL Editor and run it. The last line should show that email with the role `admin`. After the first login, open Account (click your name in the header) and change the password.
 6. **Fill in the barangay.** Log in, open Settings, and enter the barangay, municipality, province, Punong Barangay, hall address, and logo. These appear on every certificate. Open Users to give other people staff access after they register.
 7. **Turn on SMS** (optional, see below).
-8. **Publish.** On Vercel, drag this folder in, or import it from GitHub with no build command and the output directory left as `.`. Then in Supabase, Authentication, URL Configuration, set the Site URL to your Vercel address.
+8. **Publish.** On Vercel, drag this folder in, or import it from GitHub with no build command and the output directory left as `.`. Then in Supabase, Authentication, URL Configuration, set the Site URL to your Vercel address and add `https://YOUR-SITE/reset-password.html` to the Redirect URLs. Without that second entry the "Forgot password" email link will not work.
 
 To try it on your computer, run `npx serve .` in this folder and open the address it prints. Opening the files directly will not work because the pages use ES modules.
 
@@ -54,13 +49,14 @@ New residents register with a photo of a valid ID. Staff approve the account bef
 
 ```
 index.html, login.html, register.html, verify.html    public pages
+reset-password.html, account.html                      password reset, and each person's own account page
 resident/        my requests, new request
 staff/           requests, residents, reports, certificate print view, users, settings
 assets/css/      tokens.css (colors, fonts), base.css, components.css, pages.css, certificate.css
-assets/js/lib/   shared code: supabase client, auth guard, formatting, forms, QR, page chrome
+assets/js/lib/   shared code: supabase client, auth guard, formatting, forms, QR, page chrome, list-and-detail view
 assets/js/pages/ one file per page
 assets/js/vendor supabase-js and qrcode-generator, copied in so the site has no CDN dependency
-supabase/        schema.sql (database), functions/send-sms (SMS), tests/ (database tests)
+supabase/        schema.sql (database), make-admin.sql, functions/send-sms (SMS), tests/ (database tests)
 tests/           page smoke tests
 docs/design.md   what the system does and why
 ```
@@ -79,7 +75,6 @@ docs/design.md   what the system does and why
 
 ## Not included
 
-- No forgot-password page yet. A resident who loses a password needs help from an admin in the Supabase dashboard.
 - One barangay per installation.
 - Only the "ready" text is sent. Rejections and approvals are shown on the resident's page but not by SMS.
 - Online payment, blotter or case management, and non-resident requests are out of scope, as in the proposal.

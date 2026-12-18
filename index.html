@@ -14,22 +14,24 @@
     <section class="hero">
       <div class="hero-inner">
         <div>
-          <h1>Get your barangay certificate without the long line.</h1>
-          <p class="lead">Send your request from your phone. Barangay staff review it, and we text you when your certificate is ready. You only come in once, to sign and pick it up.</p>
+          <h1>Request your barangay certificate from home.</h1>
+          <p class="lead">Fill in a short form and barangay staff will prepare your certificate. We send a text message when it is ready, so you only come to the hall once, to sign and collect it.</p>
           <div class="hero-actions">
             <a class="btn btn-primary btn-lg" href="/register.html">Create an account</a>
             <a class="btn btn-lg" href="/login.html">I already have an account</a>
           </div>
-          <p class="hero-note">Certificates are signed and released in person at the barangay hall. Bring a valid ID.</p>
+          <p class="hero-note">For residents of the barangay. Certificates are signed and released in person, so bring a valid ID when you collect yours.</p>
         </div>
 
-        <div class="sample" aria-hidden="true">
-          <div class="gov">Republic of the Philippines<b id="sample-brgy">Barangay</b>Office of the Punong Barangay</div>
-          <h3>Certificate of Residency</h3>
-          <div class="line"></div><div class="line"></div><div class="line short"></div>
-          <div class="foot">
-            <div class="qr" id="sample-qr"></div>
-            <div class="sig"><i></i>Punong Barangay</div>
+        <div class="sheet-stack" aria-hidden="true">
+          <div class="sample">
+            <div class="gov">Republic of the Philippines<b id="sample-brgy">Barangay</b>Office of the Punong Barangay</div>
+            <h3>Certificate of Residency</h3>
+            <div class="line"></div><div class="line"></div><div class="line short"></div>
+            <div class="foot">
+              <div class="qr" id="sample-qr"></div>
+              <div class="sig"><i></i>Punong Barangay</div>
+            </div>
           </div>
         </div>
       </div>
@@ -38,19 +40,53 @@
     <section class="section">
       <h2>How it works</h2>
       <ol class="steps">
-        <li><b>Register once</b><span>Create an account and attach a photo of a valid ID. Staff confirm that you live in the barangay.</span></li>
-        <li><b>Send a request</b><span>Choose the certificate and the reason you need it.</span></li>
-        <li><b>Wait for the text</b><span>Staff review your request. When the certificate is ready, we send an SMS.</span></li>
-        <li><b>Sign and collect</b><span>Visit the barangay hall with a valid ID. No queue for forms.</span></li>
+        <li><b>Register once</b><span>Create an account with a photo of a valid ID. Staff confirm that you live in the barangay.</span></li>
+        <li><b>Send a request</b><span>Choose the certificate and what you need it for.</span></li>
+        <li><b>Wait for the text</b><span>Staff review your request and prepare the certificate. We send an SMS when it is ready.</span></li>
+        <li><b>Sign and collect</b><span>Visit the barangay hall with your valid ID. No forms to fill in at the counter.</span></li>
       </ol>
     </section>
 
     <section class="section">
       <h2>Certificates you can request</h2>
       <div class="types">
-        <div><h3>Certificate of Residency</h3><p>Proof that you live in the barangay.</p></div>
-        <div><h3>Certificate of Indigency</h3><p>For medical, school, and other assistance programs.</p></div>
-        <div><h3>Barangay Clearance</h3><p>For employment, business, and ID applications.</p></div>
+        <div class="type">
+          <h3>Certificate of Residency</h3>
+          <p>Proof that you live in the barangay.</p>
+          <ul><li>Job applications</li><li>School enrollment</li><li>Government ID or passport</li><li>Bank or loan applications</li></ul>
+        </div>
+        <div class="type">
+          <h3>Certificate of Indigency</h3>
+          <p>For families who need help from assistance programs.</p>
+          <ul><li>Medical assistance</li><li>Educational assistance</li><li>Burial assistance</li><li>Legal assistance</li></ul>
+        </div>
+        <div class="type">
+          <h3>Barangay Clearance</h3>
+          <p>Confirms there is no pending case on file in the barangay.</p>
+          <ul><li>Employment</li><li>Business permit</li><li>Government ID or passport</li><li>Travel</li></ul>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <h2>Before you start</h2>
+      <div class="two-col">
+        <div>
+          <h3>To register, have ready</h3>
+          <ul>
+            <li>An email address you can open</li>
+            <li>A mobile number that receives SMS</li>
+            <li>A clear photo of a valid ID that shows your name and address</li>
+          </ul>
+        </div>
+        <div>
+          <h3>Good to know</h3>
+          <ul>
+            <li>Only residents can register. Staff check your ID before your first request.</li>
+            <li>A certificate is valid for <span id="validity">180</span> days after it is issued.</li>
+            <li>There is no online payment on this site. Ask the barangay hall if a fee applies.</li>
+          </ul>
+        </div>
       </div>
     </section>
 
@@ -65,6 +101,16 @@
           <input id="code" type="text" placeholder="Code, for example 1A2B-3C4D-5E6F" autocomplete="off" required>
           <button class="btn btn-primary" type="submit">Check</button>
         </form>
+      </div>
+    </section>
+
+    <section class="section">
+      <h2>Questions</h2>
+      <div class="faq">
+        <details><summary>What if my request is rejected?</summary><p>You will see the reason on your requests page. If it is something you can fix, send a new request.</p></details>
+        <details><summary>How do I know a certificate is real?</summary><p>Every certificate has a QR code. Scanning it opens a page that shows the certificate number, the name, and the dates. Compare them with the paper in your hand.</p></details>
+        <details><summary>I forgot my password.</summary><p>Choose "Forgot password" on the log in page. We send a link to your email.</p></details>
+        <details><summary>Can I get a certificate without registering?</summary><p>No. Residents register once so staff can confirm their ID. After that, every request is a few taps.</p></details>
       </div>
     </section>
   </main>

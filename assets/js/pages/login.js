@@ -1,10 +1,14 @@
 import { db } from '../lib/supabase.js';
 import { currentProfile, homeFor } from '../lib/auth.js';
-import { mountShell, busy, $ } from '../lib/ui.js';
+import { getSettings } from '../lib/data.js';
+import { wirePasswordToggles } from '../lib/forms.js';
+import { mountShell, busy, toastError, $ } from '../lib/ui.js';
 
 const existing = await currentProfile();
 if (existing) location.replace(homeFor(existing));
 await mountShell({ profile: null });
+$('#side-brgy').textContent = `Barangay ${(await getSettings()).barangay_name}`;
+wirePasswordToggles();
 
 // Only follow ?next= when it stays inside the area this person may use.
 function destination(profile) {
@@ -35,5 +39,23 @@ form.addEventListener('submit', async (e) => {
       return;
     }
     location.href = destination(await currentProfile());
+  });
+});
+
+// ---------- Forgot password ----------
+const forgot = $('#forgot');
+$('#forgot-toggle').addEventListener('click', () => {
+  forgot.hidden = !forgot.hidden;
+  if (!forgot.hidden) $('#forgot-email').focus();
+});
+
+forgot.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const email = $('#forgot-email').value.trim();
+  if (!email) return;
+  await busy($('button[type="submit"]', forgot), async () => {
+    const { error } = await db.auth.resetPasswordForEmail(email, { redirectTo: `${location.origin}/reset-password.html` });
+    if (error && !/not found/i.test(error.message)) return toastError(error);
+    $('#forgot-done').hidden = false; // same message whether or not the email exists
   });
 });

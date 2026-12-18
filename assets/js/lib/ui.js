@@ -71,7 +71,7 @@ export function askReason({ title, label, confirmText = 'Confirm' }) {
 }
 
 // ---------- Header and footer ----------
-const MARK = `<svg width="34" height="34" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="7" fill="#1b4f8f"/><path d="M8 15.5 16 9l8 6.5V23H8z" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"/><path d="M12.5 19.2l2.4 2.3 4.6-4.8" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+const MARK = `<svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="18.5" fill="#1d3a68" stroke="#f2b800" stroke-width="2"/><path d="M11 20.5 20 13l9 7.5V28H11z" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"/><path d="M16 24.2l3 2.8 5.5-5.8" fill="none" stroke="#f2b800" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 
 const NAV = {
   resident: [['My requests', '/resident/'], ['New request', '/resident/new-request.html']],
@@ -95,9 +95,10 @@ export async function mountShell({ profile } = {}) {
   else links = [...NAV.staff, ...(profile.role === 'admin' ? NAV.admin : [])];
 
   const right = profile
-    ? `<div class="who"><span class="name">${esc(profile.full_name || profile.email)}</span><button class="btn btn-sm" id="signout" type="button">Sign out</button></div>`
-    : `<div class="who"><a class="btn btn-sm" href="/login.html">Log in</a><a class="btn btn-sm btn-primary" href="/register.html">Register</a></div>`;
+    ? `<div class="who"><a class="name" href="/account.html" title="Your account">${esc(profile.full_name || profile.email)}</a><button class="btn btn-sm btn-light" id="signout" type="button">Sign out</button></div>`
+    : `<div class="who"><a class="btn btn-sm btn-light" href="/login.html">Log in</a><a class="btn btn-sm btn-sun" href="/register.html">Register</a></div>`;
 
+  document.body.insertAdjacentHTML('afterbegin', '<div class="flag-strip" aria-hidden="true"></div>');
   document.body.insertAdjacentHTML('afterbegin', '<a class="skip-link" href="#main">Skip to content</a>');
   shell.className = 'site-header';
   shell.innerHTML = `
@@ -131,5 +132,9 @@ export async function mountShell({ profile } = {}) {
   }
 }
 
-// A reusable status pill. map is REQUEST_STATUS or ACCOUNT_STATUS.
+// Placeholder rows shown while a table loads.
+export const skeleton = (columns, rows = 4) =>
+  Array.from({ length: rows }, () => `<tr class="skeleton">${'<td><span class="sk"></span></td>'.repeat(columns)}</tr>`).join('');
+
+// A reusable status label. map is REQUEST_STATUS or ACCOUNT_STATUS.
 export const badge = (map, key) => `<span class="badge ${map[key]?.tone || 'muted'}">${esc(map[key]?.label || key)}</span>`;

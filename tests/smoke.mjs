@@ -74,6 +74,9 @@ function makeClient(uid, log) {
       signInWithPassword: async () => ({ error: null }),
       signUp: async (a) => { log.push({ signUp: a }); return { data: { user: { id: 'new', identities: [{}] }, session: null }, error: null }; },
       signOut: async () => {},
+      onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }),
+      resetPasswordForEmail: async (email, opts) => { log.push({ reset: email, opts }); return { error: null }; },
+      updateUser: async (a) => { log.push({ updateUser: a }); return { error: null }; },
     },
     from: table,
     rpc: async (fn, args) => { log.push({ rpc: fn, args }); return { data: fixtures.rpc[fn] ?? null, error: null }; },
@@ -92,15 +95,28 @@ const type = (el, v) => { el.value = v; el.dispatchEvent(new window.Event('input
 const SCENARIOS = {
   'landing page': { html: 'index.html', uid: null, async check(t) {
     t.ok($('#shell a[href="/register.html"]'), 'header has Register');
+    t.ok($('.flag-strip'), 'flag strip drawn');
     t.ok($('#sample-qr svg'), 'sample QR drawn');
     t.eq(text('#sample-brgy'), 'Barangay Poblacion', 'barangay name on sample');
+    t.eq(text('#validity'), '180', 'validity days from settings');
     t.ok(text('#foot').includes('Rizal St.'), 'footer shows hall address');
   } },
-  'login page': { html: 'login.html', uid: null, async check(t) {
-    t.ok($('#login input[type=password]'), 'password field');
+  'login page': { html: 'login.html', uid: null, async check(t, log) {
+    t.eq(text('#side-brgy'), 'Barangay Poblacion', 'side panel names the barangay');
     $('#login').dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true }));
     await sleep(20);
     t.ok(!$('#login-error').hidden, 'empty submit shows a message');
+    click($('.pw button'));
+    t.eq($('#password').type, 'text', 'show password works');
+    t.ok($('#forgot').hidden, 'forgot form starts hidden');
+    click($('#forgot-toggle'));
+    t.ok(!$('#forgot').hidden, 'forgot form opens');
+    $('#forgot-email').value = 'someone@test.ph';
+    $('#forgot').dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true }));
+    await sleep(30);
+    const sent = log.find((l) => l.reset);
+    t.ok(sent && sent.reset === 'someone@test.ph' && sent.opts.redirectTo.endsWith('/reset-password.html'), 'reset link requested with the right redirect');
+    t.ok(!$('#forgot-done').hidden, 'confirmation shown');
   } },
   'register validation': { html: 'register.html', uid: null, async check(t, log) {
     t.ok($('#full_name') && $('#phone') && $('#birthdate'), 'detail fields injected');
@@ -117,12 +133,17 @@ const SCENARIOS = {
     t.ok(log.some((l) => l.rpc === 'verify_certificate' && l.args.p_code === 'abcd-ef12-3456'), 'rpc called with code');
   } },
   'resident home, approved': { html: 'resident/index.html', uid: 'r-1', async check(t, log) {
-    t.ok(!$('#new-btn').hidden, 'new request button visible');
-    t.eq($$('#rows tr').length, 4, 'four requests listed');
-    t.ok(text('#rows').includes('Address not in barangay'), 'reject reason shown');
-    t.ok(text('#rows').includes('Ready.'), 'ready note shown');
-    click($$('#tabs .tab')[1]); // In progress
-    t.eq($$('#rows tr').length, 3, 'in-progress tab shows 3');
+    t.ok(text('#hello').startsWith('Magandang'), 'greeting');
+    t.ok(text('#hello').includes('Person r-1') || text('#hello').includes('Maria') , 'greeting uses first name');
+    t.ok(!$('#requests').hidden, 'requests shown');
+    t.eq($$('#stubs .stub').length, 3, 'opens on in-progress (3)');
+    t.ok($('.next-step.is-ready'), 'ready banner shown');
+    t.ok(text('.next-step').includes('Certificate of Indigency is ready'), 'banner names the certificate');
+    t.eq($$('.stub.is-ready .track li.done').length, 3, 'ready request has 3 steps done');
+    t.ok(text('.stub-no').length > 0 && $('.stub-no b').textContent === '00001', 'serial number shown on the stub');
+    click($$('#tabs .tab')[3]); // All
+    t.eq($$('#stubs .stub').length, 4, 'all tab shows 4');
+    t.ok(text('#stubs').includes('Address not in barangay'), 'reject reason shown');
     click($('[data-cancel]'));
     await sleep(30);
     t.ok(log.some((l) => l.rpc === 'cancel_request' && l.args.p_id === 'q1'), 'cancel calls rpc');
@@ -130,6 +151,7 @@ const SCENARIOS = {
   'resident home, no ID photo': { html: 'resident/index.html', uid: 'p-3', async check(t) {
     t.ok($('#account-form'), 'upload form shown');
     t.ok($('#requests').hidden, 'requests hidden');
+    t.ok($('#photo-preview'), 'preview slot present');
     t.ok(text('#account').includes('Upload a photo of your ID'), 'explains what to do');
   } },
   'resident home, rejected': { html: 'resident/index.html', uid: 'p-4', async check(t) {
@@ -139,7 +161,7 @@ const SCENARIOS = {
   } },
   'resident home, waiting': { html: 'resident/index.html', uid: 'p-2', async check(t) {
     t.ok(text('#account').includes('Waiting for staff approval'), 'waiting notice');
-    t.ok($('#new-btn').hidden, 'cannot create requests yet');
+    t.ok($('#requests').hidden, 'cannot create requests yet');
   } },
   'new request': { html: 'resident/new-request.html', uid: 'r-1', async check(t, log) {
     t.eq($$('#types input').length, 3, 'three certificate types');
@@ -162,7 +184,10 @@ const SCENARIOS = {
   } },
   'staff queue': { html: 'staff/index.html', uid: 's-1', async check(t, log) {
     t.eq($$('#rows tr').length, 2, 'two pending requests');
-    t.eq($$('#figures .figure b').map((e) => e.textContent).join(','), '2,0,1,0', 'figures');
+    t.eq($$('#desk .desk-item b').map((e) => e.textContent).join(','), '2,0,1,0', 'desk counts');
+    click($$('#desk .desk-item')[2]);
+    t.eq($$('#rows tr').length, 1, 'desk button switches to the ready list');
+    click($$('#desk .desk-item')[0]);
     t.ok($$('#rows tr')[0].textContent.includes('BC-2026-00001'), 'oldest first');
     type($('#q'), 'business');
     t.eq($$('#rows tr').length, 1, 'search filters');
@@ -209,6 +234,41 @@ const SCENARIOS = {
     click($('#rows tr[data-id="p-3"]')); await sleep(30);
     t.ok($('[data-act="approve"]').disabled, 'approve disabled without photo');
   } },
+  'staff queue, wide screen': { html: 'staff/index.html', uid: 's-1', wide: true, snapAfter: true, async check(t) {
+    click($('#rows tr[data-id="q1"]')); await sleep(30);
+    t.ok($('#pane .dialog-head') && text('#pane').includes('Maria Santos'), 'details appear in the side pane');
+    t.ok(!$('#detail').open, 'no dialog on a wide screen');
+    t.ok($('#rows tr[data-id="q1"]').classList.contains('selected'), 'selected row highlighted');
+    click($('#pane [data-act="reject"]')); await sleep(10);
+    t.ok(text('#pane').includes('Maria Santos'), 'pane stays open while reason is asked');
+  } },
+  'reset password, from email link': { html: 'reset-password.html', uid: 'r-1', query: '#access_token=abc&type=recovery', async check(t, log) {
+    t.ok(!$('#reset').hidden, 'form shown');
+    $('#password').value = 'short'; $('#confirm').value = 'short2';
+    $('#reset').dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true })); await sleep(20);
+    t.ok(!$('[data-for="password"]').hidden && !$('[data-for="confirm"]').hidden, 'both problems shown');
+    t.ok(!log.some((l) => l.updateUser), 'nothing saved while invalid');
+    $('#password').value = 'LongEnough1'; $('#confirm').value = 'LongEnough1';
+    $('#reset').dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true })); await sleep(30);
+    t.ok(log.some((l) => l.updateUser && l.updateUser.password === 'LongEnough1'), 'password saved');
+  } },
+  'reset password, no link': { html: 'reset-password.html', uid: null, async check(t) {
+    await sleep(3000);
+    t.ok($('#reset').hidden, 'form stays hidden');
+    t.ok(text('#state').includes('not valid or has expired'), 'explains the link problem');
+  } },
+  'account page': { html: 'account.html', uid: 's-1', async check(t, log) {
+    t.ok(text('#facts').includes('Staff One') && text('#facts').includes('Barangay staff'), 'details shown');
+    $('#password').value = 'LongEnough1'; $('#confirm').value = 'different';
+    $('#password-form').dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true })); await sleep(20);
+    t.ok(!$('[data-for="confirm"]').hidden, 'mismatch caught');
+    $('#confirm').value = 'LongEnough1';
+    $('#password-form').dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true })); await sleep(30);
+    t.ok(log.some((l) => l.updateUser && l.updateUser.password === 'LongEnough1'), 'password changed');
+  } },
+  'account page needs login': { html: 'account.html', uid: null, async check(t) {
+    t.ok(!document.querySelector('#facts dt'), 'nothing shown to visitors');
+  } },
   'certificate print page': { html: 'staff/certificate.html', uid: 's-1', query: '?id=q3', async check(t) {
     t.eq(text('.cert-title'), 'Certificate of Indigency', 'title');
     t.ok(text('.cert-body').includes('MARIA SANTOS, 36 years old'), 'name and age');
@@ -251,6 +311,14 @@ const SCENARIOS = {
 };
 
 // ---------- Runner ----------
+// With SNAP_DIR set, each page's final HTML is saved so it can be rendered to an image for a visual check.
+function snapshot(name) {
+  if (!process.env.SNAP_DIR) return;
+  const html = `<!doctype html>${document.documentElement.outerHTML}`.replace(/(href|src)="\/assets\//g, `$1="file://${ROOT}/assets/`);
+  fs.mkdirSync(process.env.SNAP_DIR, { recursive: true });
+  fs.writeFileSync(path.join(process.env.SNAP_DIR, `${name.replace(/\W+/g, '-')}.html`), html);
+}
+
 async function runOne(name) {
   const sc = SCENARIOS[name];
   const html = fs.readFileSync(path.join(ROOT, sc.html), 'utf8');
@@ -262,6 +330,7 @@ async function runOne(name) {
   w.eval(fs.readFileSync(path.join(ROOT, 'assets/js/vendor/qrcode.js'), 'utf8'));
   w.HTMLDialogElement.prototype.showModal = function () { this.setAttribute('open', ''); };
   w.HTMLDialogElement.prototype.close = function (v) { this.removeAttribute('open'); if (v !== undefined) this.returnValue = v; this.dispatchEvent(new w.Event('close')); };
+  w.matchMedia = () => ({ matches: !!sc.wide, addEventListener() {}, addListener() {} });
   w.confirm = () => true;
   w.scrollTo = () => {};
   Object.assign(globalThis, { window: w, document: w.document, location: w.location, history: w.history, sessionStorage: w.sessionStorage, confirm: w.confirm, FormData: w.FormData, Blob: w.Blob });
@@ -281,7 +350,9 @@ async function runOne(name) {
     // Pages that redirect never finish loading, so do not wait for them forever.
     await Promise.race([import(pathToFileURL(path.join(ROOT, page.replace(/^\//, ''))).href), sleep(150)]);
     await sleep(60);
+    if (!sc.snapAfter) snapshot(name);
     await sc.check(t, log);
+    if (sc.snapAfter) snapshot(name);
   } catch (e) {
     results.push([false, `threw: ${e.stack}`]);
   }
