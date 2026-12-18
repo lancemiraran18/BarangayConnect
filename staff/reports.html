@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Reports | BarangayConnect</title>
+  <link rel="stylesheet" href="/assets/css/app.css">
+</head>
+<body>
+  <header id="shell"></header>
+  <main id="main" class="page">
+    <div class="page-head no-print">
+      <div><h1>Reports</h1><p>Requests received in a date range.</p></div>
+      <div class="row-actions">
+        <button class="btn" id="csv" type="button">Download CSV</button>
+        <button class="btn" id="print" type="button">Print</button>
+      </div>
+    </div>
+
+    <div class="print-only"><h1 id="print-title">Certificate requests</h1><p id="print-range"></p></div>
+
+    <form class="row-actions no-print" id="range" style="margin-bottom: var(--space-5)">
+      <div class="field"><label for="from">From</label><input id="from" type="date" required></div>
+      <div class="field"><label for="to">To</label><input id="to" type="date" required></div>
+      <div class="field"><span class="label">&nbsp;</span><button class="btn btn-primary" type="submit">Show report</button></div>
+    </form>
+
+    <div class="stack" id="report"></div>
+  </main>
+  <script src="/assets/js/vendor/supabase.js"></script>
+  <script type="module" src="/assets/js/pages/staff-reports.js"></script>
+</body>
+</html>

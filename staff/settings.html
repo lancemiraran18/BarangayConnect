@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Settings | BarangayConnect</title>
+  <link rel="stylesheet" href="/assets/css/app.css">
+</head>
+<body>
+  <header id="shell"></header>
+  <main id="main" class="page narrow">
+    <div class="page-head"><div>
+      <h1>Settings</h1>
+      <p>These details appear on every certificate and on the public pages.</p>
+    </div></div>
+
+    <form class="panel form" id="settings-form" novalidate>
+      <div class="field">
+        <label for="barangay_name">Barangay name</label>
+        <input id="barangay_name" name="barangay_name" type="text" required maxlength="80">
+        <p class="hint">Write the name only, without the word "Barangay".</p>
+      </div>
+      <div class="grid-2">
+        <div class="field"><label for="municipality">Municipality or city</label><input id="municipality" name="municipality" type="text" required maxlength="80"></div>
+        <div class="field"><label for="province">Province</label><input id="province" name="province" type="text" required maxlength="80"></div>
+      </div>
+      <div class="field">
+        <label for="captain_name">Punong Barangay</label>
+        <input id="captain_name" name="captain_name" type="text" required maxlength="80">
+        <p class="hint">Printed under the signature line.</p>
+      </div>
+      <div class="field"><label for="hall_address">Barangay hall address</label><input id="hall_address" name="hall_address" type="text" maxlength="160"></div>
+      <div class="grid-2">
+        <div class="field"><label for="contact_phone">Contact number</label><input id="contact_phone" name="contact_phone" type="text" maxlength="40"></div>
+        <div class="field">
+          <label for="validity_days">Certificate validity (days)</label>
+          <input id="validity_days" name="validity_days" type="number" min="1" max="3650" required>
+        </div>
+      </div>
+      <div class="field">
+        <label for="logo">Barangay seal or logo</label>
+        <div id="logo-preview"></div>
+        <input id="logo" name="logo" type="file" accept="image/jpeg,image/png,image/webp">
+        <p class="hint">Square image, up to 2 MB. Shown at the top of printed certificates.</p>
+      </div>
+      <div class="row-actions">
+        <button class="btn btn-primary btn-lg" type="submit">Save settings</button>
+        <button class="btn btn-lg" type="button" id="remove-logo" hidden>Remove logo</button>
+      </div>
+    </form>
+  </main>
+  <script src="/assets/js/vendor/supabase.js"></script>
+  <script type="module" src="/assets/js/pages/staff-settings.js"></script>
+</body>
+</html>

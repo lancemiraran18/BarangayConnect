@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Create an account | BarangayConnect</title>
+  <link rel="stylesheet" href="/assets/css/app.css">
+</head>
+<body>
+  <header id="shell"></header>
+  <main id="main" class="page">
+    <div class="auth wide">
+      <h1>Create an account</h1>
+      <p class="lead">For residents of the barangay. Staff check your ID before you can request a certificate.</p>
+
+      <div class="panel" id="done" hidden>
+        <h2>Account created</h2>
+        <p>Check your email and confirm your address, then <a href="/login.html">log in</a>. After you log in, upload a photo of your ID so staff can approve your account.</p>
+      </div>
+
+      <div class="panel" id="form-panel">
+        <form class="form" id="register" novalidate>
+          <div class="notice bad" id="form-error" role="alert" hidden></div>
+
+          <fieldset class="form-section">
+            <legend>Your login</legend>
+            <div class="field">
+              <label for="email">Email</label>
+              <input id="email" name="email" type="email" autocomplete="email" required>
+              <p class="error-text" data-for="email" hidden></p>
+            </div>
+            <div class="grid-2">
+              <div class="field">
+                <label for="password">Password</label>
+                <input id="password" name="password" type="password" autocomplete="new-password" minlength="8" required>
+                <p class="hint">At least 8 characters.</p>
+                <p class="error-text" data-for="password" hidden></p>
+              </div>
+              <div class="field">
+                <label for="confirm">Repeat password</label>
+                <input id="confirm" name="confirm" type="password" autocomplete="new-password" required>
+                <p class="error-text" data-for="confirm" hidden></p>
+              </div>
+            </div>
+          </fieldset>
+
+          <fieldset class="form-section" id="details">
+            <legend>About you</legend>
+          </fieldset>
+
+          <fieldset class="form-section">
+            <legend>Proof of residence</legend>
+            <div class="field">
+              <label for="id_photo">Photo of a valid ID</label>
+              <input id="id_photo" name="id_photo" type="file" accept="image/jpeg,image/png,image/webp" required>
+              <p class="hint">Use an ID that shows your name and address, such as a barangay ID, voter's ID, or driver's license. JPG, PNG, or WebP, up to 5 MB. Only barangay staff can see it.</p>
+              <p class="error-text" data-for="id_photo" hidden></p>
+            </div>
+            <div class="field">
+              <label class="check"><input id="consent" name="consent" type="checkbox"> <span>I agree that the barangay may keep these details to process my certificate requests.</span></label>
+              <p class="error-text" data-for="consent" hidden></p>
+            </div>
+          </fieldset>
+
+          <button class="btn btn-primary btn-lg" type="submit">Create account</button>
+        </form>
+      </div>
+      <p class="alt">Already registered? <a href="/login.html">Log in</a></p>
+    </div>
+  </main>
+  <script src="/assets/js/vendor/supabase.js"></script>
+  <script type="module" src="/assets/js/pages/register.js"></script>
+</body>
+</html>

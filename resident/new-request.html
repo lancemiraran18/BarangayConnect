@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>New request | BarangayConnect</title>
+  <link rel="stylesheet" href="/assets/css/app.css">
+</head>
+<body>
+  <header id="shell"></header>
+  <main id="main" class="page narrow">
+    <div class="page-head"><div>
+      <h1>New request</h1>
+      <p>Choose the certificate and tell us what you need it for.</p>
+    </div></div>
+
+    <form class="panel form" id="request-form" novalidate>
+      <fieldset>
+        <legend>Certificate</legend>
+        <div class="choice-list" id="types"></div>
+        <p class="error-text" data-for="type" hidden></p>
+      </fieldset>
+
+      <div class="field">
+        <label for="purpose">What do you need it for?</label>
+        <select id="purpose" name="purpose" disabled><option value="">Choose a certificate first</option></select>
+        <p class="error-text" data-for="purpose" hidden></p>
+      </div>
+      <div class="field" id="other-field" hidden>
+        <label for="other">Please say what for</label>
+        <input id="other" name="other" type="text" maxlength="100">
+        <p class="error-text" data-for="other" hidden></p>
+      </div>
+
+      <div class="notice" id="info"></div>
+
+      <div class="row-actions">
+        <button class="btn btn-primary btn-lg" type="submit">Send request</button>
+        <a class="btn btn-lg" href="/resident/">Back</a>
+      </div>
+    </form>
+  </main>
+  <script src="/assets/js/vendor/supabase.js"></script>
+  <script type="module" src="/assets/js/pages/resident-new.js"></script>
+</body>
+</html>

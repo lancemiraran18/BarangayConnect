@@ -1,0 +1,69 @@
+// The "about you" fields used by both registration and the resubmit form, plus their checks.
+import { esc, normalizePhone } from './format.js';
+
+const today = () => new Date().toISOString().slice(0, 10);
+const err = (name) => `<p class="error-text" data-for="${name}" hidden></p>`;
+
+export function detailFields(v = {}) {
+  return `
+    <div class="field">
+      <label for="full_name">Full name</label>
+      <input id="full_name" name="full_name" type="text" autocomplete="name" value="${esc(v.full_name)}" required>
+      <p class="hint">First name, middle initial, and surname, as written on your ID.</p>${err('full_name')}
+    </div>
+    <div class="grid-2">
+      <div class="field">
+        <label for="birthdate">Date of birth</label>
+        <input id="birthdate" name="birthdate" type="date" min="1900-01-01" max="${today()}" value="${esc(v.birthdate)}" required>${err('birthdate')}
+      </div>
+      <div class="field">
+        <label for="sex">Sex</label>
+        <select id="sex" name="sex" required>
+          <option value="">Choose</option>
+          <option${v.sex === 'Male' ? ' selected' : ''}>Male</option>
+          <option${v.sex === 'Female' ? ' selected' : ''}>Female</option>
+        </select>${err('sex')}
+      </div>
+    </div>
+    <div class="field">
+      <label for="address">Address in the barangay</label>
+      <input id="address" name="address" type="text" autocomplete="street-address" value="${esc(v.address)}" required>
+      <p class="hint">House number, street, and purok. You do not need to write the barangay name.</p>${err('address')}
+    </div>
+    <div class="field">
+      <label for="phone">Mobile number</label>
+      <input id="phone" name="phone" type="tel" inputmode="numeric" autocomplete="tel" placeholder="09171234567" value="${esc(v.phone)}" required>
+      <p class="hint">We send a text message to this number when your certificate is ready.</p>${err('phone')}
+    </div>`;
+}
+
+export function readDetails(form) {
+  const data = new FormData(form);
+  const get = (k) => String(data.get(k) ?? '').trim();
+  const values = {
+    full_name: get('full_name').replace(/\s+/g, ' '),
+    birthdate: get('birthdate'),
+    sex: get('sex'),
+    address: get('address'),
+    phone: normalizePhone(get('phone')),
+  };
+  const errors = {};
+  if (values.full_name.split(' ').length < 2) errors.full_name = 'Enter your first name and surname.';
+  if (!values.birthdate || values.birthdate > today()) errors.birthdate = 'Enter your date of birth.';
+  if (!values.sex) errors.sex = 'Choose one.';
+  if (values.address.length < 5) errors.address = 'Enter your house number, street, and purok.';
+  if (!values.phone) errors.phone = 'Enter an 11-digit mobile number, for example 09171234567.';
+  return { values, errors };
+}
+
+// Shows each message under its field and moves focus to the first problem. Returns true if any.
+export function showErrors(form, errors) {
+  form.querySelectorAll('.error-text').forEach((el) => {
+    const message = errors[el.dataset.for];
+    el.textContent = message || '';
+    el.hidden = !message;
+  });
+  form.querySelectorAll('[name]').forEach((el) => el.setAttribute('aria-invalid', errors[el.name] ? 'true' : 'false'));
+  form.querySelector('[aria-invalid="true"]')?.focus();
+  return Object.keys(errors).length > 0;
+}

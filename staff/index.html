@@ -1,0 +1,38 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Requests | BarangayConnect</title>
+  <link rel="stylesheet" href="/assets/css/app.css">
+</head>
+<body>
+  <header id="shell"></header>
+  <main id="main" class="page">
+    <div class="page-head">
+      <div><h1>Requests</h1><p>Review, approve, print, and release certificates.</p></div>
+      <button class="btn" id="refresh" type="button">Refresh</button>
+    </div>
+
+    <div class="figures" id="figures" style="margin-bottom: var(--space-5)"></div>
+
+    <div class="panel flush">
+      <div class="tabs" id="tabs" role="tablist" aria-label="Request status"></div>
+      <div class="toolbar">
+        <label class="sr-only" for="q">Search</label>
+        <input id="q" type="search" placeholder="Search by name, reference, or purpose">
+        <label class="sr-only" for="type-filter">Certificate type</label>
+        <select id="type-filter"><option value="">All certificates</option></select>
+      </div>
+      <table class="table">
+        <thead><tr><th>Request</th><th>Resident</th><th>Certificate</th><th>Status</th><th><span class="sr-only">Open</span></th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+      <div class="empty" id="empty" hidden><h3>Nothing here</h3><p>No requests match this view.</p></div>
+    </div>
+  </main>
+  <dialog id="detail" aria-label="Request details"></dialog>
+  <script src="/assets/js/vendor/supabase.js"></script>
+  <script type="module" src="/assets/js/pages/staff-queue.js"></script>
+</body>
+</html>

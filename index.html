@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>BarangayConnect: request barangay certificates online</title>
+  <meta name="description" content="Request a certificate of residency, indigency, or barangay clearance online and get a text message when it is ready.">
+  <link rel="stylesheet" href="/assets/css/app.css">
+</head>
+<body>
+  <header id="shell"></header>
+
+  <main id="main">
+    <section class="hero">
+      <div class="hero-inner">
+        <div>
+          <h1>Get your barangay certificate without the long line.</h1>
+          <p class="lead">Send your request from your phone. Barangay staff review it, and we text you when your certificate is ready. You only come in once, to sign and pick it up.</p>
+          <div class="hero-actions">
+            <a class="btn btn-primary btn-lg" href="/register.html">Create an account</a>
+            <a class="btn btn-lg" href="/login.html">I already have an account</a>
+          </div>
+          <p class="hero-note">Certificates are signed and released in person at the barangay hall. Bring a valid ID.</p>
+        </div>
+
+        <div class="sample" aria-hidden="true">
+          <div class="gov">Republic of the Philippines<b id="sample-brgy">Barangay</b>Office of the Punong Barangay</div>
+          <h3>Certificate of Residency</h3>
+          <div class="line"></div><div class="line"></div><div class="line short"></div>
+          <div class="foot">
+            <div class="qr" id="sample-qr"></div>
+            <div class="sig"><i></i>Punong Barangay</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section">
+      <h2>How it works</h2>
+      <ol class="steps">
+        <li><b>Register once</b><span>Create an account and attach a photo of a valid ID. Staff confirm that you live in the barangay.</span></li>
+        <li><b>Send a request</b><span>Choose the certificate and the reason you need it.</span></li>
+        <li><b>Wait for the text</b><span>Staff review your request. When the certificate is ready, we send an SMS.</span></li>
+        <li><b>Sign and collect</b><span>Visit the barangay hall with a valid ID. No queue for forms.</span></li>
+      </ol>
+    </section>
+
+    <section class="section">
+      <h2>Certificates you can request</h2>
+      <div class="types">
+        <div><h3>Certificate of Residency</h3><p>Proof that you live in the barangay.</p></div>
+        <div><h3>Certificate of Indigency</h3><p>For medical, school, and other assistance programs.</p></div>
+        <div><h3>Barangay Clearance</h3><p>For employment, business, and ID applications.</p></div>
+      </div>
+    </section>
+
+    <section class="section">
+      <div class="panel verify-band">
+        <div>
+          <h2>Check a certificate</h2>
+          <p>Scan the QR code on a printed certificate, or type the code printed under it.</p>
+        </div>
+        <form class="inline-form" id="verify-form">
+          <label class="sr-only" for="code">Certificate code</label>
+          <input id="code" type="text" placeholder="Code, for example 1A2B-3C4D-5E6F" autocomplete="off" required>
+          <button class="btn btn-primary" type="submit">Check</button>
+        </form>
+      </div>
+    </section>
+  </main>
+
+  <footer id="foot"></footer>
+
+  <script src="/assets/js/vendor/supabase.js"></script>
+  <script src="/assets/js/vendor/qrcode.js"></script>
+  <script type="module" src="/assets/js/pages/landing.js"></script>
+</body>
+</html>

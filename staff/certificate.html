@@ -1,0 +1,23 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Certificate | BarangayConnect</title>
+  <link rel="stylesheet" href="/assets/css/app.css">
+  <link rel="stylesheet" href="/assets/css/certificate.css">
+</head>
+<body>
+  <header id="shell"></header>
+  <main id="main" class="page">
+    <div class="cert-toolbar no-print">
+      <a class="btn" href="/staff/">Back to requests</a>
+      <button class="btn btn-primary" id="print" type="button" hidden>Print</button>
+    </div>
+    <div id="sheet"></div>
+  </main>
+  <script src="/assets/js/vendor/supabase.js"></script>
+  <script src="/assets/js/vendor/qrcode.js"></script>
+  <script type="module" src="/assets/js/pages/staff-certificate.js"></script>
+</body>
+</html>

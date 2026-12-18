@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Check a certificate | BarangayConnect</title>
+  <link rel="stylesheet" href="/assets/css/app.css">
+</head>
+<body>
+  <header id="shell"></header>
+  <main id="main" class="page narrow">
+    <div class="page-head"><div>
+      <h1>Check a certificate</h1>
+      <p>Enter the code printed under the QR code on the certificate.</p>
+    </div></div>
+
+    <form class="inline-form" id="verify-form">
+      <label class="sr-only" for="code">Certificate code</label>
+      <input id="code" type="text" placeholder="1A2B-3C4D-5E6F" autocomplete="off" required>
+      <button class="btn btn-primary" type="submit">Check</button>
+    </form>
+
+    <div id="result" class="stack" style="margin-top: var(--space-5)" aria-live="polite"></div>
+  </main>
+  <footer id="foot"></footer>
+  <script src="/assets/js/vendor/supabase.js"></script>
+  <script type="module" src="/assets/js/pages/verify.js"></script>
+</body>
+</html>
