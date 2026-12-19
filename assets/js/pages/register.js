@@ -35,8 +35,7 @@ form.addEventListener('submit', async (e) => {
     const { data, error } = await db.auth.signUp({ email, password: form.elements.password.value, options: { data: values } });
     // With email confirmation on, a repeated email returns a user with no identities instead of an error.
     if (error || data.user?.identities?.length === 0) {
-      const taken = !error || /already/i.test(error.message);
-      errorBox.textContent = taken ? 'This email is already registered. Log in instead.' : friendly(error);
+      errorBox.textContent = error ? friendly(error) : 'This email is already registered. Log in instead.';
       errorBox.hidden = false;
       return;
     }

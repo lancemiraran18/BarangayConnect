@@ -132,10 +132,9 @@ legend { padding: 0; margin-bottom: var(--space-3); font: 600 1.05rem/1.25 var(-
 .id-glyph::before { content: ""; position: absolute; left: 3px; top: 3px; width: 8px; height: 9px; border-radius: 1px; background: currentColor; }
 .id-glyph::after { content: ""; position: absolute; left: 14px; top: 4px; width: 9px; height: 2px; background: currentColor; box-shadow: 0 4px 0 currentColor; }
 
-/* minmax(0, 1fr): plain 1fr / auto tracks grow to fit the nowrap filename and overflow the column */
-.id-sides { display: grid; gap: var(--space-4); grid-template-columns: minmax(0, 1fr); }
-@media (min-width: 640px) { .id-sides { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-.dz { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--space-2); align-content: start; min-width: 0; }
+.id-sides { display: grid; gap: var(--space-4); grid-template-columns: 1fr; }
+@media (min-width: 640px) { .id-sides { grid-template-columns: 1fr 1fr; } }
+.dz { display: grid; gap: var(--space-2); align-content: start; min-width: 0; }
 .dz-label { font-weight: 600; font-size: 0.9rem; color: var(--navy); }
 .dz-area { position: relative; display: grid; place-items: center; aspect-ratio: 1.586 / 1; padding: var(--space-3); border: 2px dashed var(--line-strong); border-radius: 14px; background: var(--surface-2); cursor: pointer; overflow: hidden; text-align: center; transition: border-color 0.12s, background-color 0.12s; }
 .dz-area:hover, .dz.over .dz-area { border-color: var(--brand); background: var(--brand-tint); }
@@ -318,3 +317,14 @@ dialog::backdrop { background: rgba(15, 30, 60, 0.55); }
 .site-footer { background: var(--navy); color: #b9c8e0; margin-top: auto; }
 .site-footer .inner { max-width: 1160px; margin: 0 auto; padding: var(--space-5) var(--space-4); font-size: 0.9rem; display: flex; gap: var(--space-5); justify-content: space-between; flex-wrap: wrap; }
 .site-footer b { color: #fff; }
+
+/* ---------- Grid overflow fix ----------
+   A grid column is as wide as its widest unbreakable content unless it is allowed to shrink.
+   A chosen photo's long file name was widening the ID photo columns past the card. */
+.form, .form-section, .field, .dz { grid-template-columns: minmax(0, 1fr); }
+.id-sides { grid-template-columns: minmax(0, 1fr); }
+@media (min-width: 640px) {
+  .id-sides, .grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+.dz-bar { min-width: 0; }
+.dz-name { flex: 1 1 auto; min-width: 0; }

@@ -2,6 +2,7 @@ import { db } from '../lib/supabase.js';
 import { currentProfile, homeFor, canOpen } from '../lib/auth.js';
 import { getSettings } from '../lib/data.js';
 import { wirePasswordToggles } from '../lib/forms.js';
+import { friendly } from '../lib/format.js';
 import { mountShell, busy, toastError, $ } from '../lib/ui.js';
 
 const existing = await currentProfile();
@@ -32,9 +33,7 @@ form.addEventListener('submit', async (e) => {
   await busy($('button[type="submit"]', form), async () => {
     const { error } = await db.auth.signInWithPassword({ email, password });
     if (error) {
-      errorBox.textContent = /confirm/i.test(error.message)
-        ? 'Confirm your email first. Check your inbox for the link.'
-        : 'The email or password is not correct.';
+      errorBox.textContent = friendly(error);
       errorBox.hidden = false;
       return;
     }

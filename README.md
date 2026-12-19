@@ -8,7 +8,7 @@ The site is plain HTML, CSS, and JavaScript with no build step. Supabase provide
 
 1. **Create a Supabase project** at supabase.com.
 2. **Create the database.** Open SQL Editor, paste all of `supabase/schema.sql`, and run it. It is safe to run again later. If you set up an earlier version, run the new file over it: nothing is lost, and each saved ID photo becomes the front photo (residents are asked to add the back).
-3. **Email confirmation.** In Authentication, Providers, Email, turn off "Confirm email". Residents can then upload their ID photo right after they sign up. If you leave it on, residents confirm their email first and upload the photo after their first login. Both work.
+3. **Turn off email confirmation. This is required.** In Authentication, Sign In / Providers (older dashboards: Providers), open Email and turn off "Confirm email". Supabase's built-in email service sends only 2 emails an hour and only to people on your own project team, so with confirmation on, residents never receive the link and cannot log in. Staff check each resident's ID anyway, so email confirmation adds little here. If you have already registered accounts, run `supabase/confirm-users.sql` once so they can log in.
 4. **Connect the site.** `assets/js/config.js` holds your project URL and publishable key (Project Settings, API Keys). The publishable key starts with `sb_publishable_` and is safe in a web page. Never put a secret or service_role key there.
 5. **Make the first admin.** In Authentication, Users, choose Add user, Create new user. Enter the admin's email and a password, and tick "Auto Confirm User". Then run `supabase/schema.sql` again (it is safe to repeat). Its last section makes `takashisendo118@gmail.com` the administrator. To use another email, change it at the end of `schema.sql` and in `supabase/make-admin.sql`. Administrators log in to the Admin overview. After the first login, open Account (click your name in the header) and change the password.
 6. **Fill in the barangay.** Log in, open Settings, and enter the barangay, municipality, province, Punong Barangay, hall address, and logo. These appear on every certificate. Open Users to give other people staff access after they register.
@@ -32,6 +32,14 @@ supabase secrets set SEMAPHORE_SENDER=YourSenderName   # optional, once Semaphor
 The `--no-verify-jwt` flag is needed because Supabase's built-in JWT check does not work with the newer publishable keys. The function checks for itself that the caller is signed-in staff, so it is still locked. You need a Semaphore account with credits. Until the key is set, "Mark ready" still works and the staff page says no text was sent. Every attempt, sent or not, is saved in the `sms_log` table and shown in the request details.
 
 The message is sent once, when staff press "Mark ready and send SMS". A "Resend SMS" button appears while a request is ready.
+
+## If sign-up or login fails
+
+- **"Too many emails" or "email rate limit exceeded" when registering.** Confirmation is still on. Do step 3 above, then register again. Failed attempts also count toward the limit, so if it still happens, wait an hour.
+- **Login says the email has not been confirmed.** Run `supabase/confirm-users.sql` in the SQL Editor, then log in.
+- **Login says the account has no profile.** Run `supabase/schema.sql` again. It creates the missing profile and makes the administrator account an admin.
+- **"Forgot password" shows the email limit message.** Reset links are emails too. To send more than 2 an hour, add your own email service under Authentication, SMTP Settings (for example Resend or Brevo, both have free plans). Until then an admin can change a password in Authentication, Users.
+- **The message mentions `config.js`.** The URL or publishable key in `assets/js/config.js` is wrong. Copy them again from Project Settings, API Keys.
 
 ## How a request moves
 
@@ -57,7 +65,7 @@ assets/css/      tokens.css (colors, fonts), base.css, components.css, pages.css
 assets/js/lib/   shared code: supabase client, auth guard, formatting, forms, ID picker, QR, page chrome, list-and-detail view
 assets/js/pages/ one file per page
 assets/js/vendor supabase-js and qrcode-generator, copied in so the site has no CDN dependency
-supabase/        schema.sql (database), make-admin.sql, functions/send-sms (SMS), tests/ (database tests)
+supabase/        schema.sql (database), make-admin.sql, confirm-users.sql, functions/send-sms (SMS), tests/ (database tests)
 tests/           page smoke tests
 docs/design.md   what the system does and why
 ```

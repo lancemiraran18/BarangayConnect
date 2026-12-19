@@ -45,7 +45,7 @@ const fixtures = {
 };
 
 // ---------- Mock Supabase client ----------
-function makeClient(uid, log) {
+function makeClient(uid, log, opts = {}) {
   const table = (name) => {
     const st = { filters: [], single: false, mode: 'select', payload: null, range: null, limit: null };
     const run = () => {
@@ -72,8 +72,8 @@ function makeClient(uid, log) {
   return {
     auth: {
       getSession: async () => ({ data: { session: uid ? { user: { id: uid } } : null } }),
-      signInWithPassword: async () => ({ error: null }),
-      signUp: async (a) => { log.push({ signUp: a }); return { data: { user: { id: 'new', identities: [{}] }, session: null }, error: null }; },
+      signInWithPassword: async () => ({ error: opts.signInError || null }),
+      signUp: async (a) => { log.push({ signUp: a }); return { data: { user: { id: 'new', identities: [{}] }, session: null }, error: opts.signUpError || null }; },
       signOut: async () => {},
       onAuthStateChange: () => ({ data: { subscription: { unsubscribe() {} } } }),
       resetPasswordForEmail: async (email, opts) => { log.push({ reset: email, opts }); return { error: null }; },
@@ -118,6 +118,43 @@ const SCENARIOS = {
     const sent = log.find((l) => l.reset);
     t.ok(sent && sent.reset === 'someone@test.ph' && sent.opts.redirectTo.endsWith('/reset-password.html'), 'reset link requested with the right redirect');
     t.ok(!$('#forgot-done').hidden, 'confirmation shown');
+  } },
+  'login: email not confirmed': { html: 'login.html', uid: null, signInError: { message: 'Email not confirmed', code: 'email_not_confirmed' }, async check(t) {
+    $('#email').value = 'a@test.ph'; $('#password').value = 'Secret123';
+    $('#login').dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true })); await sleep(30);
+    t.ok(text('#login-error').includes('has not been confirmed'), 'says the email is unconfirmed');
+  } },
+  'login: wrong password': { html: 'login.html', uid: null, signInError: { message: 'Invalid login credentials', code: 'invalid_credentials' }, async check(t) {
+    $('#email').value = 'a@test.ph'; $('#password').value = 'Wrong1234';
+    $('#login').dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true })); await sleep(30);
+    t.ok(text('#login-error').includes('not correct'), 'says the password is wrong');
+  } },
+  'login: bad API key': { html: 'login.html', uid: null, signInError: { message: 'Invalid API key' }, async check(t) {
+    $('#email').value = 'a@test.ph'; $('#password').value = 'Secret123';
+    $('#login').dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true })); await sleep(30);
+    t.ok(text('#login-error').includes('config.js'), 'points at the config file');
+  } },
+  'login: signed in but no profile': { html: 'login.html', uid: null, async check(t) {
+    $('#email').value = 'a@test.ph'; $('#password').value = 'Secret123';
+    $('#login').dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true })); await sleep(30);
+    t.ok(text('#login-error').includes('has no profile yet'), 'explains the missing profile');
+  } },
+  'register: email limit hit': { html: 'register.html', uid: null, signUpError: { message: 'email rate limit exceeded', code: 'over_email_send_rate_limit' }, async check(t, log) {
+    const set = (id, v) => { $(id).value = v; };
+    set('#email', 'new@test.ph'); set('#password', 'LongEnough1'); set('#confirm', 'LongEnough1');
+    set('#full_name', 'Juan Dela Cruz'); set('#birthdate', '1990-01-01'); set('#sex', 'Male');
+    set('#address', 'Purok 1, Main Street'); set('#phone', '09171234567'); $('#consent').checked = true;
+    const national = document.querySelector('input[name="id_type"][value="national"]');
+    national.checked = true; national.dispatchEvent(new window.Event('change', { bubbles: true }));
+    for (const side of ['front', 'back']) {
+      const input = document.querySelector(`#id-${side}`);
+      Object.defineProperty(input, 'files', { value: [new window.File(['x'], `${side}.jpg`, { type: 'image/jpeg' })], configurable: true });
+      input.dispatchEvent(new window.Event('change', { bubbles: true }));
+    }
+    $('#register').dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true })); await sleep(40);
+    t.ok(log.some((l) => l.signUp && l.signUp.email === 'new@test.ph'), 'sign-up was sent');
+    t.ok(text('#form-error').includes('Too many emails'), 'explains the email limit in plain words');
+    t.ok(!$('#done') || $('#done').hidden, 'does not claim the account was created');
   } },
   'register validation': { html: 'register.html', uid: null, async check(t, log) {
     t.ok($('#full_name') && $('#phone') && $('#birthdate'), 'detail fields injected');
@@ -396,7 +433,7 @@ async function runOne(name) {
   const dom = new JSDOM(html, { url: `http://localhost/${sc.html.replace(/index\.html$/, '')}${sc.query || ''}`, pretendToBeVisual: true, runScripts: 'outside-only' });
   const w = dom.window;
   const log = [];
-  w.supabase = { createClient: () => makeClient(sc.uid, log) };
+  w.supabase = { createClient: () => makeClient(sc.uid, log, sc) };
   w.eval(fs.readFileSync(path.join(ROOT, 'assets/js/vendor/qrcode.js'), 'utf8'));
   w.HTMLDialogElement.prototype.showModal = function () { this.setAttribute('open', ''); };
   w.HTMLDialogElement.prototype.close = function (v) { this.removeAttribute('open'); if (v !== undefined) this.returnValue = v; this.dispatchEvent(new w.Event('close')); };

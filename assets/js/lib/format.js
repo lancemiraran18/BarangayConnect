@@ -91,7 +91,16 @@ export function normalizePhone(v) {
 
 export function friendly(err) {
   const m = (err && err.message) || String(err);
+  const code = (err && err.code) || '';
+  const both = `${m} ${code}`;
   if (/one_open_request_per_type/.test(m)) return 'You already have an open request for this certificate.';
+  if (/invalid login credentials|invalid_credentials/i.test(both)) return 'The email or password is not correct.';
+  if (/email not confirmed|email_not_confirmed/i.test(both)) return 'This email has not been confirmed yet. If no confirmation email arrives, ask the site administrator to confirm it.';
+  if (/rate limit|over_email_send|over_request_rate/i.test(both)) return 'Too many emails were sent just now. Please try again in an hour, or ask the barangay office for help.';
+  if (/email address not authorized/i.test(both)) return 'The site cannot send email to this address yet. Ask the site administrator to turn off email confirmation.';
+  if (/already (been )?registered|user_already_exists/i.test(both)) return 'This email is already registered. Log in instead.';
+  if (/weak_password|password should be/i.test(both)) return 'Choose a stronger password of at least 8 characters.';
+  if (/invalid api key|no api key/i.test(both)) return 'The site is not connected to Supabase correctly. The administrator should check assets/js/config.js.';
   if (/row-level security|permission denied/i.test(m)) return 'You are not allowed to do that.';
   if (/Failed to fetch|NetworkError|Load failed/i.test(m)) return 'Cannot reach the server. Check your internet connection.';
   return m;
