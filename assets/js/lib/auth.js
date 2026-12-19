@@ -1,11 +1,22 @@
 // Who is signed in, and keeping people on the pages their role may use.
 import { db } from './supabase.js';
 
-export async function currentProfile() {
+// Reads the signed-in person's profile. A login that has no profile (made before the database was
+// set up) asks the database to create its default one, then reads again.
+export async function loadProfile() {
   const { data: { session } } = await db.auth.getSession();
-  if (!session) return null;
-  const { data } = await db.from('profiles').select('*').eq('id', session.user.id).maybeSingle();
-  return data;
+  if (!session) return { profile: null, error: null };
+  const read = () => db.from('profiles').select('*').eq('id', session.user.id).maybeSingle();
+  let { data, error } = await read();
+  if (!data && !error) {
+    await db.rpc('ensure_profile'); // fails quietly if schema.sql has not been updated yet
+    ({ data, error } = await read());
+  }
+  return { profile: data, error };
+}
+
+export async function currentProfile() {
+  return (await loadProfile()).profile;
 }
 
 export const isStaff = (p) => !!p && ['staff', 'admin'].includes(p.role) && p.status === 'approved';

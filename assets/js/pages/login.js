@@ -1,5 +1,5 @@
 import { db } from '../lib/supabase.js';
-import { currentProfile, homeFor, canOpen } from '../lib/auth.js';
+import { currentProfile, loadProfile, homeFor, canOpen } from '../lib/auth.js';
 import { getSettings } from '../lib/data.js';
 import { wirePasswordToggles } from '../lib/forms.js';
 import { friendly } from '../lib/format.js';
@@ -37,11 +37,13 @@ form.addEventListener('submit', async (e) => {
       errorBox.hidden = false;
       return;
     }
-    const profile = await currentProfile();
+    const { profile, error: profileError } = await loadProfile();
     if (!profile) {
-      // The login is valid but no profile row exists, so no page would accept this person.
+      // The login is valid but its profile cannot be read, so no page would accept this person.
       await db.auth.signOut();
-      errorBox.textContent = 'Your login works, but this account has no profile yet. If you are the administrator, run supabase/schema.sql again in the Supabase SQL Editor. Otherwise register a new account.';
+      errorBox.textContent = profileError
+        ? `Your login works, but your profile could not be read: ${profileError.message}`
+        : 'Your login works, but your account has no profile yet. The site administrator should run supabase/schema.sql again in the Supabase SQL Editor. It creates missing profiles.';
       errorBox.hidden = false;
       return;
     }

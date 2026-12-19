@@ -25,6 +25,17 @@ S=22222222-2222-2222-2222-222222222222   # staff
 A=33333333-3333-3333-3333-333333333333   # admin
 O=44444444-4444-4444-4444-444444444444   # other resident
 
+ADM=lancemiraran96@gmail.com
+echo "Built-in administrator"
+eq  "admin login is created as admin" postgres "" "select role||'/'||status from profiles where email='$ADM';" "admin/approved"
+eq  "admin password works" postgres "" "select (encrypted_password = extensions.crypt('Admin@123', encrypted_password))::text from auth.users where email='$ADM';" "true"
+eq  "admin is confirmed with an email identity" postgres "" "select (email_confirmed_at is not null and exists (select 1 from auth.identities i where i.user_id = u.id and i.provider = 'email'))::text from auth.users u where email='$ADM';" "true"
+$PSQL -c "update auth.users set encrypted_password = extensions.crypt('Changed#1', extensions.gen_salt('bf')) where email='$ADM'; update profiles set role='resident' where email='$ADM';"
+$PSQL -f "$(dirname "$0")/../schema.sql" >/dev/null 2>&1
+eq  "running schema again restores admin" postgres "" "select role||'/'||status from profiles where email='$ADM';" "admin/approved"
+eq  "running schema again keeps the changed password" postgres "" "select (encrypted_password = extensions.crypt('Changed#1', encrypted_password))::text from auth.users where email='$ADM';" "true"
+eq  "running schema again adds no second login" postgres "" "select count(*) from auth.users where email='$ADM';" "1"
+
 $PSQL -c "truncate auth.users cascade; truncate sms_log, certificates, requests, profiles cascade; truncate storage.objects; update settings set validity_days=180, barangay_name='Sample';" 
 $PSQL <<SQL
 insert into auth.users (id, email, raw_user_meta_data) values
@@ -38,6 +49,17 @@ SQL
 echo "Signup"
 eq  "metadata cannot grant role or status" postgres "$R" "select role||'/'||status from profiles where id='$R';" "resident/pending"
 eq  "profile copied details" postgres "$R" "select full_name||'|'||phone from profiles where id='$R';" "Maria Santos|09171234567"
+
+echo "Missing profiles"
+$PSQL -c "delete from profiles where id='$O';"
+err "create_profile is not callable by users" authenticated "$O" "select create_profile('$O');"
+eq  "login without a profile can create its own" authenticated "$O" "select ensure_profile(); select role||'/'||status from profiles where id='$O';" "resident/pending"
+eq  "own profile keeps sign-up details" authenticated "$O" "select phone from profiles where id='$O';" "09181234567"
+ok  "asking again does nothing" authenticated "$O" "select ensure_profile();"
+err "anonymous cannot create profiles" anon "" "select ensure_profile();"
+$PSQL -c "delete from profiles where id='$O';"
+$PSQL -c "select public.create_profile(id) from auth.users;" >/dev/null
+eq  "backfill restores every missing profile" postgres "$A" "select count(*) from profiles;" "4"
 
 echo "Roles"
 ok  "admin promotes staff" authenticated "$A" "select set_user_role('$S','staff');"
@@ -98,8 +120,8 @@ eq  "result has holder name" anon "" "select verify_certificate('$CODE')->>'hold
 eq  "result has no address or birthdate" anon "" "select (verify_certificate('$CODE') ? 'holder_address') or (verify_certificate('$CODE') ? 'holder_birthdate');" "f"
 eq  "unknown code" anon "" "select verify_certificate('NOPE00000000')->>'state';" "not_found"
 eq  "empty code" anon "" "select verify_certificate('')->>'state';" "not_found"
-eq  "anon cannot read certificates" anon "" "select count(*) from certificates;" "0"
-eq  "anon cannot read profiles" anon "" "select count(*) from profiles;" "0"
+err "anon cannot read certificates" anon "" "select count(*) from certificates;"
+err "anon cannot read profiles" anon "" "select count(*) from profiles;"
 $PSQL -c "update certificates set valid_until = current_date - 1;"
 eq  "past valid_until shows expired" anon "" "select verify_certificate('$CODE')->>'state';" "expired"
 err "revoke needs a reason" authenticated "$S" "select revoke_certificate((select id from requests where type='residency'), '');"

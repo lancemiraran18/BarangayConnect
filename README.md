@@ -10,7 +10,7 @@ The site is plain HTML, CSS, and JavaScript with no build step. Supabase provide
 2. **Create the database.** Open SQL Editor, paste all of `supabase/schema.sql`, and run it. It is safe to run again later. If you set up an earlier version, run the new file over it: nothing is lost, and each saved ID photo becomes the front photo (residents are asked to add the back).
 3. **Turn off email confirmation. This is required.** In Authentication, Sign In / Providers (older dashboards: Providers), open Email and turn off "Confirm email". Supabase's built-in email service sends only 2 emails an hour and only to people on your own project team, so with confirmation on, residents never receive the link and cannot log in. Staff check each resident's ID anyway, so email confirmation adds little here. If you have already registered accounts, run `supabase/confirm-users.sql` once so they can log in.
 4. **Connect the site.** `assets/js/config.js` holds your project URL and publishable key (Project Settings, API Keys). The publishable key starts with `sb_publishable_` and is safe in a web page. Never put a secret or service_role key there.
-5. **Make the first admin.** In Authentication, Users, choose Add user, Create new user. Enter the admin's email and a password, and tick "Auto Confirm User". Then run `supabase/schema.sql` again (it is safe to repeat). Its last section makes `takashisendo118@gmail.com` the administrator. To use another email, change it at the end of `schema.sql` and in `supabase/make-admin.sql`. Administrators log in to the Admin overview. After the first login, open Account (click your name in the header) and change the password.
+5. **First admin.** `schema.sql` creates the administrator login itself, already confirmed: `lancemiraran96@gmail.com` with the password `Admin@123`. Nobody registers it. Run `schema.sql`, log in, and you land on the Admin overview. Change the password right away: open Account (click your name in the header). To use another email or password, edit the two values in the last section of `schema.sql` before running it. Running it again never resets a password you changed.
 6. **Fill in the barangay.** Log in, open Settings, and enter the barangay, municipality, province, Punong Barangay, hall address, and logo. These appear on every certificate. Open Users to give other people staff access after they register.
 7. **Turn on SMS** (optional, see below).
 8. **Publish.** On Vercel, drag this folder in, or import it from GitHub with no build command and the output directory left as `.`. Then in Supabase, Authentication, URL Configuration, set the Site URL to your Vercel address and add `https://YOUR-SITE/reset-password.html` to the Redirect URLs. Without that second entry the "Forgot password" email link will not work.
@@ -36,8 +36,9 @@ The message is sent once, when staff press "Mark ready and send SMS". A "Resend 
 ## If sign-up or login fails
 
 - **"Too many emails" or "email rate limit exceeded" when registering.** Confirmation is still on. Do step 3 above, then register again. Failed attempts also count toward the limit, so if it still happens, wait an hour.
+- **"You are not allowed to do that" after registering, or the ID photo does not upload.** Supabase stopped giving new tables to the website's roles on its own in 2026. Run `supabase/schema.sql` again: it now grants what the site needs.
 - **Login says the email has not been confirmed.** Run `supabase/confirm-users.sql` in the SQL Editor, then log in.
-- **Login says the account has no profile.** Run `supabase/schema.sql` again. It creates the missing profile and makes the administrator account an admin.
+- **Login says the account has no profile.** Run `supabase/schema.sql` again. It creates the missing profile for every login that lacks one, and makes the administrator account an admin. Newer versions of the site also repair a missing profile by themselves once the schema is updated.
 - **"Forgot password" shows the email limit message.** Reset links are emails too. To send more than 2 an hour, add your own email service under Authentication, SMTP Settings (for example Resend or Brevo, both have free plans). Until then an admin can change a password in Authentication, Users.
 - **The message mentions `config.js`.** The URL or publishable key in `assets/js/config.js` is wrong. Copy them again from Project Settings, API Keys.
 
@@ -65,7 +66,7 @@ assets/css/      tokens.css (colors, fonts), base.css, components.css, pages.css
 assets/js/lib/   shared code: supabase client, auth guard, formatting, forms, ID picker, QR, page chrome, list-and-detail view
 assets/js/pages/ one file per page
 assets/js/vendor supabase-js and qrcode-generator, copied in so the site has no CDN dependency
-supabase/        schema.sql (database), make-admin.sql, confirm-users.sql, functions/send-sms (SMS), tests/ (database tests)
+supabase/        schema.sql (database and first admin), confirm-users.sql, functions/send-sms (SMS), tests/ (database tests)
 tests/           page smoke tests
 docs/design.md   what the system does and why
 ```

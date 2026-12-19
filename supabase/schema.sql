@@ -128,22 +128,41 @@ $$;
 -- 3. Triggers
 -- ============================================================
 
--- Every new login gets a resident profile. Role and status can never come from the browser.
-create or replace function public.handle_new_user() returns trigger
+-- Creates the resident profile for one login, from the details given at sign-up.
+-- Role and status can never come from the browser. Does nothing if the profile exists.
+create or replace function public.create_profile(p_user uuid) returns void
 language plpgsql security definer set search_path = public as $$
 begin
   insert into profiles (id, email, full_name, birthdate, sex, address, phone)
-  values (
-    new.id,
-    new.email,
-    coalesce(new.raw_user_meta_data ->> 'full_name', ''),
-    nullif(new.raw_user_meta_data ->> 'birthdate', '')::date,
-    nullif(new.raw_user_meta_data ->> 'sex', ''),
-    nullif(new.raw_user_meta_data ->> 'address', ''),
-    nullif(new.raw_user_meta_data ->> 'phone', '')
-  );
+  select u.id, u.email,
+         coalesce(u.raw_user_meta_data ->> 'full_name', ''),
+         nullif(u.raw_user_meta_data ->> 'birthdate', '')::date,
+         nullif(u.raw_user_meta_data ->> 'sex', ''),
+         nullif(u.raw_user_meta_data ->> 'address', ''),
+         nullif(u.raw_user_meta_data ->> 'phone', '')
+    from auth.users u
+   where u.id = p_user
+  on conflict (id) do nothing;
+end $$;
+revoke execute on function public.create_profile(uuid) from public, anon, authenticated;
+
+-- Every new login gets a resident profile.
+create or replace function public.handle_new_user() returns trigger
+language plpgsql security definer set search_path = public as $$
+begin
+  perform public.create_profile(new.id);
   return new;
 end $$;
+
+-- A signed-in person whose profile is missing (for example, a login made before this schema
+-- was installed) can ask for it. They can only create their own, and only the default one.
+create or replace function public.ensure_profile() returns void
+language plpgsql security definer set search_path = public as $$
+begin
+  if auth.uid() is not null then perform public.create_profile(auth.uid()); end if;
+end $$;
+revoke execute on function public.ensure_profile() from public, anon;
+grant execute on function public.ensure_profile() to authenticated;
 
 drop trigger if exists on_auth_user_created on auth.users;
 create trigger on_auth_user_created after insert on auth.users
@@ -206,6 +225,11 @@ grant update (full_name, birthdate, sex, address, phone, id_type, id_front_path,
 grant update (barangay_name, municipality, province, captain_name, hall_address,
               contact_phone, validity_days, logo_url, updated_at) on public.settings to authenticated;
 grant usage on sequence public.request_seq to authenticated;
+-- Supabase no longer grants new tables to the API roles on its own (changed in 2026). Without these
+-- lines every read fails with "permission denied" and sign-up cannot save the ID photo.
+grant select on public.settings to anon, authenticated;
+grant select on public.profiles, public.requests, public.certificates, public.sms_log to authenticated;
+grant all on all tables in schema public to service_role; -- the send-sms function
 
 -- ============================================================
 -- 5. Actions (called from the browser with db.rpc)
@@ -345,6 +369,12 @@ begin
 end $$;
 
 grant execute on function public.verify_certificate(text) to anon, authenticated;
+-- Same reason as the table grants above: the browser calls these, and the row policies call is_staff / is_admin.
+grant execute on function public.is_staff(), public.is_admin(),
+  public.review_account(uuid, boolean, text), public.resubmit_account(),
+  public.review_request(uuid, boolean, text), public.mark_ready(uuid), public.mark_released(uuid),
+  public.revoke_certificate(uuid, text), public.cancel_request(uuid), public.set_user_role(uuid, text)
+  to authenticated;
 
 -- ============================================================
 -- 6. File storage
@@ -373,16 +403,50 @@ create policy branding_insert on storage.objects for insert to authenticated
   with check (bucket_id = 'branding' and public.is_admin());
 
 -- ============================================================
--- 7. First administrator
+-- 7. Repair, then first administrator
 -- ============================================================
--- Create the login first (Authentication > Users > Add user), then run this file. Safe to run again.
--- If the email below has a login, it becomes the administrator. If not, this does nothing.
+-- Give every existing login that has no profile its default resident profile.
 
-insert into public.profiles (id, email, full_name, role, status)
-select id, email, 'Administrator', 'admin', 'approved'
-  from auth.users
- where email = 'takashisendo118@gmail.com'
-on conflict (id) do update
-   set role = 'admin',
-       status = 'approved',
-       full_name = case when public.profiles.full_name = '' then 'Administrator' else public.profiles.full_name end;
+select public.create_profile(id) from auth.users;
+
+-- First administrator. The login is created here, already confirmed, so the admin never registers:
+-- just log in. Safe to run again: an existing login keeps its password and is made admin again.
+-- To use another email or password, change the two values below, and nothing else.
+-- Change the password after the first login (Account page).
+-- Leave the email unregistered by anyone else until this has run: whoever holds it is the admin.
+
+create extension if not exists pgcrypto with schema extensions;
+
+do $$
+declare
+  v_email text := 'lancemiraran96@gmail.com';
+  v_pass  text := 'Admin@123';
+  v_id    uuid;
+begin
+  select id into v_id from auth.users where email = v_email;
+  if v_id is null then
+    v_id := gen_random_uuid();
+    -- The empty strings matter: Supabase login fails with "Database error querying schema" on NULL tokens.
+    insert into auth.users (instance_id, id, aud, role, email, encrypted_password, email_confirmed_at,
+                            raw_app_meta_data, raw_user_meta_data, created_at, updated_at,
+                            confirmation_token, recovery_token, email_change, email_change_token_new,
+                            email_change_token_current, phone_change, phone_change_token, reauthentication_token)
+    values ('00000000-0000-0000-0000-000000000000', v_id, 'authenticated', 'authenticated', v_email,
+            extensions.crypt(v_pass, extensions.gen_salt('bf')), now(),
+            '{"provider":"email","providers":["email"]}', '{"full_name":"Administrator"}', now(), now(),
+            '', '', '', '', '', '', '', '');
+    insert into auth.identities (id, user_id, provider_id, provider, identity_data, last_sign_in_at, created_at, updated_at)
+    values (gen_random_uuid(), v_id, v_id::text, 'email',
+            jsonb_build_object('sub', v_id::text, 'email', v_email, 'email_verified', true), now(), now(), now());
+  end if;
+
+  insert into public.profiles (id, email, full_name, role, status)
+  values (v_id, v_email, 'Administrator', 'admin', 'approved')
+  on conflict (id) do update
+     set role = 'admin',
+         status = 'approved',
+         full_name = case when public.profiles.full_name = '' then 'Administrator' else public.profiles.full_name end;
+end $$;
+
+-- One row with role "admin" and status "approved" means it worked.
+select email, role, status from public.profiles where role = 'admin';

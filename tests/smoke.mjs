@@ -50,6 +50,7 @@ function makeClient(uid, log, opts = {}) {
     const st = { filters: [], single: false, mode: 'select', payload: null, range: null, limit: null };
     const run = () => {
       log.push({ table: name, mode: st.mode, payload: st.payload });
+      if (name === 'profiles' && opts.profileError) return { data: null, error: opts.profileError };
       if (st.mode !== 'select') return { data: st.single ? { ref_no: 'BC-2026-00099' } : [st.payload], error: null };
       let out = (fixtures[name] || []).filter((r) => st.filters.every(([c, v]) => !(c in r) || r[c] === v));
       if (st.range) out = out.slice(st.range[0], st.range[1] + 1);
@@ -134,10 +135,17 @@ const SCENARIOS = {
     $('#login').dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true })); await sleep(30);
     t.ok(text('#login-error').includes('config.js'), 'points at the config file');
   } },
-  'login: signed in but no profile': { html: 'login.html', uid: null, async check(t) {
+  'login: no profile and repair fails': { html: 'login.html', uid: 'ghost', async check(t, log) {
     $('#email').value = 'a@test.ph'; $('#password').value = 'Secret123';
-    $('#login').dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true })); await sleep(30);
+    $('#login').dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true })); await sleep(40);
+    t.ok(log.some((l) => l.rpc === 'ensure_profile'), 'asks the database to create the missing profile');
     t.ok(text('#login-error').includes('has no profile yet'), 'explains the missing profile');
+    t.ok(text('#login-error').includes('schema.sql'), 'tells the administrator what to run');
+  } },
+  'login: profile cannot be read': { html: 'login.html', uid: 'r-1', profileError: { message: 'permission denied for table profiles' }, async check(t) {
+    $('#email').value = 'a@test.ph'; $('#password').value = 'Secret123';
+    $('#login').dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true })); await sleep(40);
+    t.ok(text('#login-error').includes('could not be read') && text('#login-error').includes('permission denied'), 'shows the real database error');
   } },
   'register: email limit hit': { html: 'register.html', uid: null, signUpError: { message: 'email rate limit exceeded', code: 'over_email_send_rate_limit' }, async check(t, log) {
     const set = (id, v) => { $(id).value = v; };
