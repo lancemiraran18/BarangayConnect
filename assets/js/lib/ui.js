@@ -1,7 +1,7 @@
 // Page chrome (header, footer), toasts, dialogs, and small DOM helpers.
 import { configured } from './supabase.js';
 import { getSettings } from './data.js';
-import { signOut, currentProfile } from './auth.js';
+import { signOut, currentProfile, homeFor, isStaff, isAdmin } from './auth.js';
 import { esc, friendly } from './format.js';
 
 export const $ = (selector, root = document) => root.querySelector(selector);
@@ -76,7 +76,8 @@ const MARK = `<svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true"
 const NAV = {
   resident: [['My requests', '/resident/'], ['New request', '/resident/new-request.html']],
   staff: [['Requests', '/staff/'], ['Residents', '/staff/residents.html'], ['Reports', '/staff/reports.html']],
-  admin: [['Users', '/staff/users.html'], ['Settings', '/staff/settings.html']],
+  admin: [['Overview', '/admin/']],
+  adminMore: [['Users', '/admin/users.html'], ['Settings', '/admin/settings.html']],
 };
 
 const samePage = (href) => location.pathname.replace(/index\.html$/, '') === href.replace(/index\.html$/, '');
@@ -88,11 +89,11 @@ export async function mountShell({ profile } = {}) {
   if (profile === undefined) profile = await currentProfile();
   const s = await getSettings();
 
-  const staffArea = profile && ['staff', 'admin'].includes(profile.role) && profile.status === 'approved';
   let links;
   if (!profile) links = [['Verify a certificate', '/verify.html']];
-  else if (!staffArea) links = NAV.resident;
-  else links = [...NAV.staff, ...(profile.role === 'admin' ? NAV.admin : [])];
+  else if (isAdmin(profile)) links = [...NAV.admin, ...NAV.staff, ...NAV.adminMore];
+  else if (isStaff(profile)) links = NAV.staff;
+  else links = NAV.resident;
 
   const right = profile
     ? `<div class="who"><a class="name" href="/account.html" title="Your account">${esc(profile.full_name || profile.email)}</a><button class="btn btn-sm btn-light" id="signout" type="button">Sign out</button></div>`
@@ -101,19 +102,28 @@ export async function mountShell({ profile } = {}) {
   document.body.insertAdjacentHTML('afterbegin', '<div class="flag-strip" aria-hidden="true"></div>');
   document.body.insertAdjacentHTML('afterbegin', '<a class="skip-link" href="#main">Skip to content</a>');
   shell.className = 'site-header';
+  shell.dataset.auth = profile ? 'in' : 'out';
   shell.innerHTML = `
     ${configured ? '' : '<div class="config-banner">Supabase is not connected yet. Open <code>assets/js/config.js</code> and paste your project URL and anon key.</div>'}
     <div class="bar">
-      <a class="brand" href="${profile ? (staffArea ? '/staff/' : '/resident/') : '/'}">
+      <a class="brand" href="${profile ? homeFor(profile) : '/'}">
         ${MARK}
         <span><b>BarangayConnect</b><small>Barangay ${esc(s.barangay_name)}</small></span>
       </a>
-      <nav class="nav" aria-label="Main">
+      ${profile ? '<button class="btn btn-sm btn-light menu-btn" id="menu-btn" type="button" aria-expanded="false" aria-controls="main-nav">Menu</button>' : ''}
+      <nav class="nav" id="main-nav" aria-label="Main">
         ${links.map(([label, href]) => `<a href="${href}"${samePage(href) ? ' aria-current="page"' : ''}>${label}</a>`).join('')}
+        ${profile ? '<a class="nav-extra" href="/account.html">Your account</a><button class="nav-extra" id="signout-nav" type="button">Sign out</button>' : ''}
       </nav>
       ${right}
     </div>`;
   $('#signout')?.addEventListener('click', signOut);
+  $('#signout-nav')?.addEventListener('click', signOut);
+  $('#menu-btn')?.addEventListener('click', (e) => {
+    const open = $('#main-nav').classList.toggle('open');
+    e.currentTarget.setAttribute('aria-expanded', String(open));
+    e.currentTarget.textContent = open ? 'Close' : 'Menu';
+  });
 
   const foot = $('#foot');
   if (foot) {

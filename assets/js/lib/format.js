@@ -21,6 +21,23 @@ export const ACCOUNT_STATUS = {
   rejected: { label: 'Rejected',          tone: 'bad' },
 };
 
+export const ID_TYPES = {
+  national: 'PhilSys National ID',
+  drivers: "Driver's license",
+  umid: 'UMID',
+  passport: 'Passport',
+  voters: "Voter's ID",
+  postal: 'Postal ID',
+  prc: 'PRC ID',
+  senior: 'Senior Citizen ID',
+  pwd: 'PWD ID',
+  barangay: 'Barangay ID',
+  other: 'Other government ID',
+};
+
+// A passport is one page, so it needs no back photo.
+export const idComplete = (p) => !!p && !!p.id_type && !!p.id_front_path && (p.id_type === 'passport' || !!p.id_back_path);
+
 export const PURPOSES = {
   residency: ['Employment', 'School enrollment', 'Government ID or passport', 'Bank or loan application', 'Business permit', 'Other'],
   indigency: ['Medical assistance', 'Educational assistance', 'Burial assistance', 'Legal assistance', 'Other financial or social assistance', 'Other'],

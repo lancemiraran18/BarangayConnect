@@ -7,10 +7,10 @@ The site is plain HTML, CSS, and JavaScript with no build step. Supabase provide
 ## Set up
 
 1. **Create a Supabase project** at supabase.com.
-2. **Create the database.** Open SQL Editor, paste all of `supabase/schema.sql`, and run it. It is safe to run again later.
+2. **Create the database.** Open SQL Editor, paste all of `supabase/schema.sql`, and run it. It is safe to run again later. If you set up an earlier version, run the new file over it: nothing is lost, and each saved ID photo becomes the front photo (residents are asked to add the back).
 3. **Email confirmation.** In Authentication, Providers, Email, turn off "Confirm email". Residents can then upload their ID photo right after they sign up. If you leave it on, residents confirm their email first and upload the photo after their first login. Both work.
 4. **Connect the site.** `assets/js/config.js` holds your project URL and publishable key (Project Settings, API Keys). The publishable key starts with `sb_publishable_` and is safe in a web page. Never put a secret or service_role key there.
-5. **Make the first admin.** In Authentication, Users, choose Add user, Create new user. Enter the admin's email and a password, and tick "Auto Confirm User". Then paste `supabase/make-admin.sql` into SQL Editor and run it. The last line should show that email with the role `admin`. After the first login, open Account (click your name in the header) and change the password.
+5. **Make the first admin.** In Authentication, Users, choose Add user, Create new user. Enter the admin's email and a password, and tick "Auto Confirm User". Then run `supabase/schema.sql` again (it is safe to repeat). Its last section makes `takashisendo118@gmail.com` the administrator. To use another email, change it at the end of `schema.sql` and in `supabase/make-admin.sql`. Administrators log in to the Admin overview. After the first login, open Account (click your name in the header) and change the password.
 6. **Fill in the barangay.** Log in, open Settings, and enter the barangay, municipality, province, Punong Barangay, hall address, and logo. These appear on every certificate. Open Users to give other people staff access after they register.
 7. **Turn on SMS** (optional, see below).
 8. **Publish.** On Vercel, drag this folder in, or import it from GitHub with no build command and the output directory left as `.`. Then in Supabase, Authentication, URL Configuration, set the Site URL to your Vercel address and add `https://YOUR-SITE/reset-password.html` to the Redirect URLs. Without that second entry the "Forgot password" email link will not work.
@@ -43,7 +43,7 @@ The message is sent once, when staff press "Mark ready and send SMS". A "Resend 
 | Released | none | Finished. A certificate issued by mistake can still be cancelled |
 | Rejected or cancelled | none | A reason is always stored |
 
-New residents register with a photo of a valid ID. Staff approve the account before the first request, which is how the system keeps non-residents out. Clearances ask staff to tick that they checked the barangay records, because blotter records are not kept in this system.
+New residents register with the front and back of a valid ID (a passport needs only the photo page). Staff approve the account before the first request, which is how the system keeps non-residents out. Clearances ask staff to tick that they checked the barangay records, because blotter records are not kept in this system.
 
 ## Folder guide
 
@@ -51,9 +51,10 @@ New residents register with a photo of a valid ID. Staff approve the account bef
 index.html, login.html, register.html, verify.html    public pages
 reset-password.html, account.html                      password reset, and each person's own account page
 resident/        my requests, new request
-staff/           requests, residents, reports, certificate print view, users, settings
+staff/           requests, residents, reports, certificate print view
+admin/           overview and setup checklist, users, settings
 assets/css/      tokens.css (colors, fonts), base.css, components.css, pages.css, certificate.css
-assets/js/lib/   shared code: supabase client, auth guard, formatting, forms, QR, page chrome, list-and-detail view
+assets/js/lib/   shared code: supabase client, auth guard, formatting, forms, ID picker, QR, page chrome, list-and-detail view
 assets/js/pages/ one file per page
 assets/js/vendor supabase-js and qrcode-generator, copied in so the site has no CDN dependency
 supabase/        schema.sql (database), make-admin.sql, functions/send-sms (SMS), tests/ (database tests)
@@ -64,7 +65,7 @@ docs/design.md   what the system does and why
 ## Safety
 
 - Access rules live in the database (row level security), not just in the pages. A resident can only read their own requests, and nobody can change a request's status except through the approval functions.
-- ID photos are in a private bucket. Staff see them through links that expire after five minutes.
+- ID photos (front and back) are in a private bucket. Staff see them through links that expire after five minutes.
 - The QR page shows the certificate number, type, name, dates, and issuing barangay. It never shows an address or birth date. A cancelled certificate shows no personal details at all.
 - Certificate details are copied when it is issued, so editing a profile later never changes a printed certificate.
 

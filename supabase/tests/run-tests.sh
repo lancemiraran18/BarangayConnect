@@ -50,7 +50,9 @@ err "pending resident cannot request" authenticated "$R" "insert into requests (
 err "resident cannot self-approve" authenticated "$R" "update profiles set status='approved' where id='$R';"
 err "resident cannot change own role" authenticated "$R" "update profiles set role='admin' where id='$R';"
 err "approve without ID photo refused" authenticated "$S" "select review_account('$R', true);"
-ok  "resident saves ID photo path" authenticated "$R" "update profiles set id_photo_path='$R/id-1.jpg' where id='$R';"
+err "approve with only the front photo refused" authenticated "$S" "update profiles set id_type='national' where id='$R'; select review_account('$R', true);"
+ok  "resident saves ID type and both photos" authenticated "$R" "update profiles set id_type='national', id_front_path='$R/id-front-1.jpg', id_back_path='$R/id-back-1.jpg' where id='$R';"
+err "unknown ID type refused" authenticated "$O" "update profiles set id_type='library-card' where id='$O';"
 eq  "resident cannot read other profiles" authenticated "$R" "select count(*) from profiles where id <> '$R';" "0"
 eq  "staff reads all profiles" authenticated "$S" "select count(*) from profiles;" "4"
 err "reject needs a reason" authenticated "$S" "select review_account('$R', false, '  ');"
@@ -59,6 +61,11 @@ eq  "resident sees reject reason" authenticated "$R" "select reject_reason from 
 ok  "resident resubmits" authenticated "$R" "select resubmit_account();"
 ok  "staff approves" authenticated "$S" "select review_account('$R', true);"
 err "approved resident cannot rename self" authenticated "$R" "update profiles set full_name='Someone Else' where id='$R';"
+err "approved resident cannot swap ID photos" authenticated "$R" "update profiles set id_front_path='$R/other.jpg' where id='$R';"
+
+echo "Passport needs no back photo"
+ok  "resident saves passport with front only" authenticated "$O" "update profiles set id_type='passport', id_front_path='$O/p.jpg' where id='$O';"
+ok  "passport with front only can be approved" authenticated "$S" "select review_account('$O', true);"
 
 echo "Requests"
 err "cannot request for another user" authenticated "$O" "insert into requests (resident_id,type,purpose) values ('$R','residency','x y z');"

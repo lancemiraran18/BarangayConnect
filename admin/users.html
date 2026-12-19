@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Users | BarangayConnect</title>
+  <link rel="stylesheet" href="/assets/css/app.css">
+</head>
+<body>
+  <header id="shell"></header>
+  <main id="main" class="page">
+    <div class="page-head">
+      <div><h1>Users</h1><p>Give a registered person staff or admin access. They must register first.</p></div>
+    </div>
+    <div class="panel flush">
+      <div class="toolbar">
+        <label class="sr-only" for="q">Search</label>
+        <input id="q" type="search" placeholder="Search by name or email">
+        <label class="sr-only" for="role-filter">Role</label>
+        <select id="role-filter">
+          <option value="">All roles</option><option value="resident">Residents</option><option value="staff">Staff</option><option value="admin">Admins</option>
+        </select>
+      </div>
+      <table class="table">
+        <thead><tr><th>Name</th><th>Email</th><th>Account</th><th>Role</th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+      <div class="empty" id="empty" hidden><h3>No users found</h3></div>
+    </div>
+  </main>
+  <script src="/assets/js/vendor/supabase.js"></script>
+  <script type="module" src="/assets/js/pages/admin-users.js"></script>
+</body>
+</html>

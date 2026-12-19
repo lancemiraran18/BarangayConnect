@@ -80,20 +80,3 @@ export function wirePasswordToggles(root = document) {
     });
   });
 }
-
-// Shows a small preview of the chosen photo so people can see it is the right one and readable.
-export function wirePhotoPreview(input, container) {
-  let url;
-  input.addEventListener('change', () => {
-    if (url) URL.revokeObjectURL(url);
-    const file = input.files[0];
-    container.innerHTML = '';
-    if (!file || !file.type.startsWith('image/')) return;
-    url = URL.createObjectURL(file);
-    const img = document.createElement('img');
-    img.className = 'photo-preview';
-    img.alt = 'Preview of the chosen ID photo';
-    img.src = url;
-    container.append(img);
-  });
-}

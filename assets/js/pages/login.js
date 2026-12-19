@@ -1,5 +1,5 @@
 import { db } from '../lib/supabase.js';
-import { currentProfile, homeFor } from '../lib/auth.js';
+import { currentProfile, homeFor, canOpen } from '../lib/auth.js';
 import { getSettings } from '../lib/data.js';
 import { wirePasswordToggles } from '../lib/forms.js';
 import { mountShell, busy, toastError, $ } from '../lib/ui.js';
@@ -10,10 +10,10 @@ await mountShell({ profile: null });
 $('#side-brgy').textContent = `Barangay ${(await getSettings()).barangay_name}`;
 wirePasswordToggles();
 
-// Only follow ?next= when it stays inside the area this person may use.
+// Only follow ?next= when it stays inside an area this person may use. Otherwise go to their own home.
 function destination(profile) {
   const next = new URLSearchParams(location.search).get('next');
-  return next && next.startsWith(homeFor(profile)) && !next.startsWith('//') ? next : homeFor(profile);
+  return next && !next.startsWith('//') && canOpen(profile, next) ? next : homeFor(profile);
 }
 
 const form = $('#login');
@@ -38,7 +38,15 @@ form.addEventListener('submit', async (e) => {
       errorBox.hidden = false;
       return;
     }
-    location.href = destination(await currentProfile());
+    const profile = await currentProfile();
+    if (!profile) {
+      // The login is valid but no profile row exists, so no page would accept this person.
+      await db.auth.signOut();
+      errorBox.textContent = 'Your login works, but this account has no profile yet. If you are the administrator, run supabase/schema.sql again in the Supabase SQL Editor. Otherwise register a new account.';
+      errorBox.hidden = false;
+      return;
+    }
+    location.href = destination(profile);
   });
 });
 

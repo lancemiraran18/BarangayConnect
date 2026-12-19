@@ -60,7 +60,8 @@
 /* ---------- Sign in and register ---------- */
 .auth-grid { max-width: 1080px; margin: 0 auto; display: grid; background: #fff; border: 1px solid var(--line); border-radius: var(--radius-m); overflow: hidden; }
 @media (min-width: 880px) { .auth-grid { grid-template-columns: 340px minmax(0, 1fr); } }
-.auth-side { background: var(--navy); color: #d4e0f3; padding: var(--space-6); display: flex; flex-direction: column; gap: var(--space-5); }
+.auth-side { background: var(--navy); color: #d4e0f3; padding: var(--space-6); }
+.auth-side-inner { display: flex; flex-direction: column; gap: var(--space-5); position: sticky; top: var(--space-5); }
 .auth-side h2 { color: #fff; font-size: 1.5rem; }
 .auth-side ol { margin: 0; padding: 0; list-style: none; display: grid; gap: var(--space-4); counter-reset: n; font-size: 0.95rem; }
 .auth-side li { counter-increment: n; padding-left: 40px; position: relative; }

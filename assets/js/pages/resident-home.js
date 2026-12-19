@@ -1,9 +1,10 @@
 import { db } from '../lib/supabase.js';
 import { guard } from '../lib/auth.js';
-import { rpc, uploadId, getSettings } from '../lib/data.js';
-import { detailFields, readDetails, showErrors, wirePhotoPreview } from '../lib/forms.js';
+import { rpc, saveIdDocuments, signedIdUrl, getSettings } from '../lib/data.js';
+import { mountIdPicker } from '../lib/idpicker.js';
+import { detailFields, readDetails, showErrors } from '../lib/forms.js';
 import { mountShell, badge, busy, flash, toast, toastError, $ } from '../lib/ui.js';
-import { REQUEST_STATUS, TYPES, esc, fmtDate } from '../lib/format.js';
+import { REQUEST_STATUS, TYPES, esc, fmtDate, idComplete } from '../lib/format.js';
 
 const profile = await guard('resident');
 await mountShell({ profile });
@@ -21,27 +22,24 @@ $('#hello').textContent = greeting();
 // ---------- Account state ----------
 const account = $('#account');
 
-function accountForm({ withDetails, requireFile, submit }) {
+async function accountForm({ withDetails, submit }) {
   account.insertAdjacentHTML('beforeend', `
     <form class="panel form" id="account-form" novalidate>
       ${withDetails ? `<h2>Check your details</h2>${detailFields(profile)}` : ''}
-      <div class="field">
-        <label for="id_photo">Photo of a valid ID${requireFile ? '' : ' (only if the old photo was unclear)'}</label>
-        <input id="id_photo" name="id_photo" type="file" accept="image/jpeg,image/png,image/webp">
-        <p class="hint">JPG, PNG, or WebP, up to 5 MB. Only barangay staff can see it.</p>
-        <div id="photo-preview"></div>
-        <p class="error-text" data-for="id_photo" hidden></p>
-      </div>
+      <h2>Your ID</h2>
+      <div id="id-picker"></div>
       <div><button class="btn btn-primary" type="submit">${submit}</button></div>
     </form>`);
 
   const form = $('#account-form');
-  wirePhotoPreview(form.elements.id_photo, $('#photo-preview'));
+  // Photos sent before are shown so the person can keep them or replace them.
+  const [frontUrl, backUrl] = await Promise.all([signedIdUrl(profile.id_front_path), signedIdUrl(profile.id_back_path)]);
+  const picker = mountIdPicker($('#id-picker'), { id_type: profile.id_type, frontUrl, backUrl });
+
   form.addEventListener('submit', async (e) => {
     e.preventDefault();
     const { values, errors } = withDetails ? readDetails(form) : { values: {}, errors: {} };
-    const file = form.elements.id_photo.files[0];
-    if (requireFile && !file) errors.id_photo = 'Attach a photo of your ID.';
+    Object.assign(errors, picker.check());
     if (showErrors(form, errors)) return;
     await busy($('button[type="submit"]', form), async () => {
       try {
@@ -49,7 +47,7 @@ function accountForm({ withDetails, requireFile, submit }) {
           const { error } = await db.from('profiles').update(values).eq('id', profile.id);
           if (error) throw error;
         }
-        if (file) await uploadId(profile.id, file);
+        await saveIdDocuments(profile.id, picker.read());
         if (profile.status === 'rejected') await rpc('resubmit_account');
         flash('Thank you. Staff will review your account.');
         location.reload();
@@ -66,11 +64,11 @@ if (profile.status === 'approved') {
 } else if (profile.status === 'rejected') {
   $('#subtitle').textContent = 'Your account needs a change before you can request certificates.';
   account.innerHTML = `<div class="notice bad"><b>Staff could not approve your account</b>${esc(profile.reject_reason || 'No reason was given.')}</div>`;
-  accountForm({ withDetails: true, requireFile: false, submit: 'Send for review again' });
-} else if (!profile.id_photo_path) {
+  await accountForm({ withDetails: true, submit: 'Send for review again' });
+} else if (!idComplete(profile)) {
   $('#subtitle').textContent = 'One more step before you can request certificates.';
-  account.innerHTML = '<div class="notice warn"><b>Upload a photo of your ID</b>Staff use it to confirm that you live in the barangay.</div>';
-  accountForm({ withDetails: false, requireFile: true, submit: 'Upload ID photo' });
+  account.innerHTML = '<div class="notice warn"><b>Add your ID photos</b>Choose the type of ID, then add the front and the back. Staff use them to confirm that you live in the barangay.</div>';
+  await accountForm({ withDetails: false, submit: 'Send ID photos' });
 } else {
   $('#subtitle').textContent = 'Your account is being checked.';
   account.innerHTML = '<div class="notice"><b>Waiting for staff approval</b>Staff are checking your ID. You can request certificates once your account is approved. Open this page again later to see the change.</div>';

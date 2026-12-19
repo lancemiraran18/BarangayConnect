@@ -29,16 +29,32 @@ export async function fetchAll(makeQuery) {
   }
 }
 
-export async function uploadId(userId, file) {
-  if (!/^image\/(jpeg|png|webp)$/.test(file.type)) throw new Error('Use a JPG, PNG, or WebP photo.');
-  if (file.size > 5 * 1024 * 1024) throw new Error('The photo must be 5 MB or smaller.');
+const ID_MIME = /^image\/(jpeg|png|webp)$/;
+
+export function checkIdPhoto(file) {
+  if (!ID_MIME.test(file.type)) return 'Use a JPG, PNG, or WebP photo.';
+  if (file.size > 5 * 1024 * 1024) return 'The photo must be 5 MB or smaller.';
+  return null;
+}
+
+async function uploadIdPhoto(userId, side, file) {
+  const problem = checkIdPhoto(file);
+  if (problem) throw new Error(problem);
   const ext = file.type.split('/')[1].replace('jpeg', 'jpg');
-  const path = `${userId}/id-${Date.now()}.${ext}`;
+  const path = `${userId}/id-${side}-${Date.now()}.${ext}`;
   const up = await db.storage.from('ids').upload(path, file, { contentType: file.type });
   if (up.error) throw up.error;
-  const { error } = await db.from('profiles').update({ id_photo_path: path }).eq('id', userId);
-  if (error) throw error;
   return path;
+}
+
+// Uploads whichever photos were chosen and saves the ID type and file paths on the profile.
+export async function saveIdDocuments(userId, { type, front, back }) {
+  const update = { id_type: type };
+  if (front) update.id_front_path = await uploadIdPhoto(userId, 'front', front);
+  if (type === 'passport') update.id_back_path = null;
+  else if (back) update.id_back_path = await uploadIdPhoto(userId, 'back', back);
+  const { error } = await db.from('profiles').update(update).eq('id', userId);
+  if (error) throw error;
 }
 
 // ID photos are private. Staff get a link that stops working after 5 minutes.

@@ -14,7 +14,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 // ---------- Fixtures ----------
 const person = (id, role, status, extra = {}) => ({
   id, email: `${id}@test.ph`, full_name: extra.full_name || `Person ${id}`, birthdate: '1990-05-14', sex: 'Female',
-  address: 'Purok 3, Sample Street', phone: '09171234567', id_photo_path: `${id}/id.jpg`, role, status,
+  address: 'Purok 3, Sample Street', phone: '09171234567', id_type: 'national', id_front_path: `${id}/front.jpg`, id_back_path: `${id}/back.jpg`, role, status,
   reject_reason: null, created_at: '2026-12-01T08:00:00Z', ...extra,
 });
 const maria = person('r-1', 'resident', 'approved', { full_name: 'Maria Santos' });
@@ -23,8 +23,9 @@ const fixtures = {
   profiles: [
     maria,
     person('p-2', 'resident', 'pending', { full_name: 'Juan Dela Cruz' }),
-    person('p-3', 'resident', 'pending', { full_name: 'No Photo', id_photo_path: null }),
+    person('p-3', 'resident', 'pending', { full_name: 'No Photo', id_type: null, id_front_path: null, id_back_path: null }),
     person('p-4', 'resident', 'rejected', { full_name: 'Rejected One', reject_reason: 'ID is blurry' }),
+    person('p-5', 'resident', 'pending', { full_name: 'Passport Holder', id_type: 'passport', id_back_path: null }),
     person('s-1', 'staff', 'approved', { full_name: 'Staff One' }),
     person('a-1', 'admin', 'approved', { full_name: 'Admin One' }),
   ],
@@ -123,7 +124,7 @@ const SCENARIOS = {
     $('#register').dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true }));
     await sleep(20);
     const shown = $$('.error-text').filter((e) => !e.hidden).map((e) => e.dataset.for);
-    for (const f of ['full_name', 'birthdate', 'sex', 'address', 'phone', 'email', 'password', 'id_photo', 'consent']) t.ok(shown.includes(f), `error shown for ${f}`);
+    for (const f of ['full_name', 'birthdate', 'sex', 'address', 'phone', 'email', 'password', 'id_type', 'id_front', 'id_back', 'consent']) t.ok(shown.includes(f), `error shown for ${f}`);
     t.ok(!log.some((l) => l.signUp), 'no sign-up sent while invalid');
   } },
   'verify page, valid code': { html: 'verify.html', uid: null, query: '?c=abcd-ef12-3456', async check(t, log) {
@@ -131,6 +132,69 @@ const SCENARIOS = {
     t.ok(text('#result').includes('This certificate is valid'), 'valid result');
     t.ok(text('#result').includes('Maria Santos'), 'holder shown');
     t.ok(log.some((l) => l.rpc === 'verify_certificate' && l.args.p_code === 'abcd-ef12-3456'), 'rpc called with code');
+  } },
+  'register: ID picker': { html: 'register.html', uid: null, async check(t) {
+    t.eq($$('.id-type').length, 11, 'eleven ID types to choose from');
+    t.eq($$('.dz').length, 2, 'front and back drop zones');
+    t.ok(!$('.dz[data-side="back"]').hidden, 'back shown for a normal ID');
+    const passport = document.querySelector('input[name="id_type"][value="passport"]');
+    passport.checked = true; passport.dispatchEvent(new window.Event('change', { bubbles: true }));
+    t.ok($('.dz[data-side="back"]').hidden, 'back hidden for a passport');
+    const national = document.querySelector('input[name="id_type"][value="national"]');
+    national.checked = true; national.dispatchEvent(new window.Event('change', { bubbles: true }));
+    t.ok(!$('.dz[data-side="back"]').hidden, 'back returns for another type');
+    const pick = (side, file) => {
+      const input = document.querySelector(`#id-${side}`);
+      Object.defineProperty(input, 'files', { value: [file], configurable: true });
+      input.dispatchEvent(new window.Event('change', { bubbles: true }));
+    };
+    pick('front', new window.File(['x'], 'front.jpg', { type: 'image/jpeg' }));
+    t.ok($('.dz[data-side="front"]').classList.contains('has'), 'front preview shown');
+    t.ok(text('.dz[data-side="front"] .dz-name').includes('front.jpg'), 'file name shown');
+    pick('back', new window.File(['x'], 'notes.pdf', { type: 'application/pdf' }));
+    t.ok(!$('.dz[data-side="back"] .error-text').hidden, 'a PDF is refused');
+    t.ok(!$('.dz[data-side="back"]').classList.contains('has'), 'refused file is not kept');
+    pick('back', new window.File(['x'], 'back.png', { type: 'image/png' }));
+    t.ok($('.dz[data-side="back"]').classList.contains('has'), 'back preview shown');
+    click($('.dz[data-side="front"] [data-act="remove"]'));
+    t.ok(!$('.dz[data-side="front"]').classList.contains('has'), 'remove clears the front');
+  } },
+  'routing rules': { html: 'index.html', uid: null, async check(t) {
+    const { homeFor, canOpen, isStaff, isAdmin } = await import(pathToFileURL(path.join(ROOT, 'assets/js/lib/auth.js')).href);
+    const admin = { role: 'admin', status: 'approved' };
+    const staff = { role: 'staff', status: 'approved' };
+    const resident = { role: 'resident', status: 'approved' };
+    const pendingStaff = { role: 'staff', status: 'pending' };
+    t.eq(homeFor(admin), '/admin/', 'admin lands on the admin overview');
+    t.eq(homeFor(staff), '/staff/', 'staff land on the queue');
+    t.eq(homeFor(resident), '/resident/', 'resident lands on their requests');
+    t.eq(homeFor(pendingStaff), '/resident/', 'unapproved staff are treated as residents');
+    t.ok(canOpen(admin, '/staff/reports.html') && canOpen(admin, '/admin/users.html'), 'admin can open staff and admin pages');
+    t.ok(!canOpen(staff, '/admin/users.html'), 'staff cannot open admin pages');
+    t.ok(!canOpen(resident, '/staff/') && canOpen(resident, '/resident/'), 'resident stays in their area');
+    t.ok(isStaff(admin) && isAdmin(admin) && !isAdmin(staff), 'role checks');
+  } },
+  'admin overview': { html: 'admin/index.html', uid: 'a-1', async check(t) {
+    await sleep(60);
+    t.eq($$('#desk .desk-item b').map((e) => e.textContent).join(','), '3,2,1,1', 'counts: accounts, to review, ready, staff');
+    t.ok(text('#checklist').includes('Barangay details'), 'checklist shown');
+    t.eq($$('#checklist li.done').length, 3, 'details, staff, and texts are done');
+    t.ok(text('#checklist').includes('Working. The last text was sent'), 'SMS state from the log');
+    t.eq($$('#recent tr').length, 4, 'latest requests listed');
+    t.ok($('#shell a[href="/admin/"][aria-current="page"]'), 'Overview highlighted');
+    t.ok($('#shell a[href="/admin/users.html"]') && $('#shell a[href="/admin/settings.html"]'), 'admin links in the header');
+  } },
+  'admin blocked for staff': { html: 'admin/index.html', uid: 's-1', async check(t) {
+    t.ok(!document.querySelector('#checklist li'), 'page halts for non-admin');
+  } },
+  'mobile menu': { html: 'staff/index.html', uid: 's-1', async check(t) {
+    const btn = $('#menu-btn');
+    t.ok(btn && btn.getAttribute('aria-expanded') === 'false', 'menu button starts closed');
+    click(btn);
+    t.ok($('#main-nav').classList.contains('open') && btn.getAttribute('aria-expanded') === 'true', 'menu opens');
+    t.ok($('#signout-nav') && $('.nav-extra[href="/account.html"]'), 'account and sign out are inside the menu');
+    click(btn);
+    t.ok(!$('#main-nav').classList.contains('open'), 'menu closes');
   } },
   'resident home, approved': { html: 'resident/index.html', uid: 'r-1', async check(t, log) {
     t.ok(text('#hello').startsWith('Magandang'), 'greeting');
@@ -151,13 +215,15 @@ const SCENARIOS = {
   'resident home, no ID photo': { html: 'resident/index.html', uid: 'p-3', async check(t) {
     t.ok($('#account-form'), 'upload form shown');
     t.ok($('#requests').hidden, 'requests hidden');
-    t.ok($('#photo-preview'), 'preview slot present');
-    t.ok(text('#account').includes('Upload a photo of your ID'), 'explains what to do');
+    t.ok($('#id-picker .id-types') && $$('.dz').length === 2, 'ID picker shown');
+    t.ok(text('#account').includes('Add your ID photos'), 'explains what to do');
   } },
   'resident home, rejected': { html: 'resident/index.html', uid: 'p-4', async check(t) {
     t.ok(text('#account').includes('ID is blurry'), 'reason shown');
     t.ok($('#account-form #full_name'), 'details editable');
     t.eq($('#full_name').value, 'Rejected One', 'details prefilled');
+    t.eq($$('.dz.has').length, 2, 'earlier photos shown');
+    t.ok(document.querySelector('input[name="id_type"][value="national"]').checked, 'earlier ID type selected');
   } },
   'resident home, waiting': { html: 'resident/index.html', uid: 'p-2', async check(t) {
     t.ok(text('#account').includes('Waiting for staff approval'), 'waiting notice');
@@ -226,13 +292,17 @@ const SCENARIOS = {
     t.ok(!document.querySelector('#tabs .tab'), 'page halts for resident');
   } },
   'staff residents': { html: 'staff/residents.html', uid: 's-1', async check(t, log) {
-    t.eq($$('#rows tr').length, 2, 'two accounts to approve');
+    t.eq($$('#rows tr').length, 3, 'three accounts to approve');
     click($('#rows tr[data-id="p-2"]')); await sleep(30);
-    t.ok($('#id-box img'), 'ID photo loaded');
+    t.eq($$('#id-box .id-pair img').length, 2, 'front and back loaded');
+    t.ok(text('#id-box').includes('PhilSys National ID'), 'ID type named');
     click($('[data-act="approve"]')); await sleep(30);
     t.ok(log.some((l) => l.rpc === 'review_account' && l.args.p_id === 'p-2' && l.args.p_approve === true), 'approve calls rpc');
     click($('#rows tr[data-id="p-3"]')); await sleep(30);
-    t.ok($('[data-act="approve"]').disabled, 'approve disabled without photo');
+    t.ok($('[data-act="approve"]').disabled, 'approve disabled without photos');
+    click($('#rows tr[data-id="p-5"]')); await sleep(30);
+    t.eq($$('#id-box .id-pair img').length, 1, 'passport shows one photo');
+    t.ok(!$('[data-act="approve"]').disabled, 'passport can be approved with the front only');
   } },
   'staff queue, wide screen': { html: 'staff/index.html', uid: 's-1', wide: true, snapAfter: true, async check(t) {
     click($('#rows tr[data-id="q1"]')); await sleep(30);
@@ -292,16 +362,16 @@ const SCENARIOS = {
     t.ok(text('#report').includes('Average time to ready'), 'average shown');
     t.eq($$('#report tbody tr').length, 3, 'one row per certificate type');
   } },
-  'users (admin)': { html: 'staff/users.html', uid: 'a-1', async check(t, log) {
+  'users (admin)': { html: 'admin/users.html', uid: 'a-1', async check(t, log) {
     t.ok($(`select[data-user="a-1"]`).disabled, 'own role locked');
     const sel = $('select[data-user="s-1"]');
     sel.value = 'resident'; sel.dispatchEvent(new window.Event('change', { bubbles: true })); await sleep(30);
     t.ok(log.some((l) => l.rpc === 'set_user_role' && l.args.p_user === 's-1' && l.args.p_role === 'resident'), 'role change calls rpc');
   } },
-  'users blocked for staff': { html: 'staff/users.html', uid: 's-1', async check(t) {
+  'users blocked for staff': { html: 'admin/users.html', uid: 's-1', async check(t) {
     t.ok(!document.querySelector('#rows tr'), 'page halts for non-admin');
   } },
-  'settings (admin)': { html: 'staff/settings.html', uid: 'a-1', async check(t, log) {
+  'settings (admin)': { html: 'admin/settings.html', uid: 'a-1', async check(t, log) {
     t.eq($('#barangay_name').value, 'Poblacion', 'form filled');
     $('#captain_name').value = 'Hon. New Captain';
     $('#settings-form').dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true })); await sleep(40);
@@ -332,6 +402,8 @@ async function runOne(name) {
   w.HTMLDialogElement.prototype.close = function (v) { this.removeAttribute('open'); if (v !== undefined) this.returnValue = v; this.dispatchEvent(new w.Event('close')); };
   w.matchMedia = () => ({ matches: !!sc.wide, addEventListener() {}, addListener() {} });
   w.confirm = () => true;
+  globalThis.URL.createObjectURL = () => 'blob:mock';
+  globalThis.URL.revokeObjectURL = () => {};
   w.scrollTo = () => {};
   Object.assign(globalThis, { window: w, document: w.document, location: w.location, history: w.history, sessionStorage: w.sessionStorage, confirm: w.confirm, FormData: w.FormData, Blob: w.Blob });
   globalThis.document.$ = undefined;

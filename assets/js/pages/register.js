@@ -1,7 +1,8 @@
 import { db } from '../lib/supabase.js';
 import { currentProfile, homeFor } from '../lib/auth.js';
-import { uploadId, getSettings } from '../lib/data.js';
-import { detailFields, readDetails, showErrors, wirePasswordToggles, wirePhotoPreview } from '../lib/forms.js';
+import { saveIdDocuments, getSettings } from '../lib/data.js';
+import { mountIdPicker } from '../lib/idpicker.js';
+import { detailFields, readDetails, showErrors, wirePasswordToggles } from '../lib/forms.js';
 import { mountShell, busy, flash, $ } from '../lib/ui.js';
 import { friendly } from '../lib/format.js';
 
@@ -12,7 +13,7 @@ await mountShell({ profile: null });
 $('#details').insertAdjacentHTML('beforeend', detailFields());
 $('#side-brgy').textContent = `Barangay ${(await getSettings()).barangay_name}`;
 wirePasswordToggles();
-wirePhotoPreview($('#id_photo'), $('#photo-preview'));
+const idPicker = mountIdPicker($('#id-picker'));
 
 const form = $('#register');
 const errorBox = $('#form-error');
@@ -23,11 +24,10 @@ form.addEventListener('submit', async (e) => {
 
   const { values, errors } = readDetails(form);
   const email = form.elements.email.value.trim();
-  const file = form.elements.id_photo.files[0];
   if (!email) errors.email = 'Enter your email address.';
   if (form.elements.password.value.length < 8) errors.password = 'Use at least 8 characters.';
   if (form.elements.confirm.value !== form.elements.password.value) errors.confirm = 'The passwords do not match.';
-  if (!file) errors.id_photo = 'Attach a photo of your ID.';
+  Object.assign(errors, idPicker.check());
   if (!form.elements.consent.checked) errors.consent = 'Tick the box to continue.';
   if (showErrors(form, errors)) return;
 
@@ -46,7 +46,7 @@ form.addEventListener('submit', async (e) => {
       return;
     }
     try {
-      await uploadId(data.user.id, file);
+      await saveIdDocuments(data.user.id, idPicker.read());
       flash('Account created. Staff will check your ID before you can request a certificate.');
     } catch (uploadError) {
       flash(`Account created, but the ID photo did not upload: ${friendly(uploadError)} Upload it again below.`, 'warn');

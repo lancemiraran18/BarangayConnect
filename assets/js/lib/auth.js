@@ -10,7 +10,11 @@ export async function currentProfile() {
 
 export const isStaff = (p) => !!p && ['staff', 'admin'].includes(p.role) && p.status === 'approved';
 export const isAdmin = (p) => !!p && p.role === 'admin' && p.status === 'approved';
-export const homeFor = (p) => (isStaff(p) ? '/staff/' : '/resident/');
+export const homeFor = (p) => (isAdmin(p) ? '/admin/' : isStaff(p) ? '/staff/' : '/resident/');
+
+// May this person open this path? Used to honor ?next= after login.
+export const canOpen = (p, path) =>
+  (path.startsWith('/resident/') && !isStaff(p)) || (path.startsWith('/staff/') && isStaff(p)) || (path.startsWith('/admin/') && isAdmin(p));
 
 // area: 'resident' | 'staff' | 'admin'. Returns the profile, or redirects and never resolves.
 // approved: also require an approved account (used by pages that create requests).

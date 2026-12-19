@@ -8,11 +8,11 @@ Reduce queues and paperwork at a barangay hall. Residents request certificates o
 
 - **Resident.** Registers with a valid ID photo, requests certificates, follows their status.
 - **Staff.** Approves resident accounts, reviews requests, prints certificates, marks them ready and released, runs reports.
-- **Admin.** Everything staff do, plus managing who is staff and editing the barangay settings.
+- **Admin.** Everything staff do, plus managing who is staff and editing the barangay settings. Admins start on an overview page with counts, a setup checklist, and the latest requests.
 
 ## Choices made
 
-- Residents self-register with an ID photo, and staff approve the account before the first request. This keeps non-residents out without needing an existing resident list.
+- Residents self-register with the type, front, and back of a valid ID (passport: photo page only), and staff approve the account before the first request. This keeps non-residents out without needing an existing resident list.
 - One open request per resident per certificate type, enforced by the database.
 - The certificate record is created when staff approve, and its holder details are copied from the profile at that moment.
 - The QR code points to a public page that looks the certificate up by a random 12-character code. Cancelling a certificate turns that page red.

@@ -10,7 +10,7 @@
   <header id="shell"></header>
   <main id="main" class="page">
     <div class="auth-grid">
-      <aside class="auth-side">
+      <aside class="auth-side"><div class="auth-side-inner">
         <h2 id="side-brgy">Barangay</h2>
         <p>Registration is for residents of the barangay. It takes about three minutes.</p>
         <ol>
@@ -18,7 +18,7 @@
           <li><b>Attach your ID</b>Only barangay staff can see it.</li>
           <li><b>Wait for approval</b>Staff confirm your ID, then you can request certificates.</li>
         </ol>
-      </aside>
+      </div></aside>
 
       <div class="auth-form">
         <h1>Create an account</h1>
@@ -26,14 +26,14 @@
 
         <div class="notice ok" id="done" role="status" hidden>
           <b>Account created</b>
-          Check your email and confirm your address, then <a href="/login.html">log in</a>. After you log in, upload a photo of your ID so staff can approve your account.
+          Check your email and confirm your address, then <a href="/login.html">log in</a>. After you log in, upload the front and back of your ID so staff can approve your account.
         </div>
 
         <form class="form numbered" id="register" novalidate>
           <div class="notice bad" id="form-error" role="alert" hidden></div>
 
-          <fieldset class="form-section">
-            <legend>Your login</legend>
+          <section class="form-section" aria-labelledby="sec-login">
+            <h2 id="sec-login">Your login</h2>
             <div class="field">
               <label for="email">Email</label>
               <input id="email" name="email" type="email" autocomplete="email" required>
@@ -58,26 +58,21 @@
                 <p class="error-text" data-for="confirm" hidden></p>
               </div>
             </div>
-          </fieldset>
+          </section>
 
-          <fieldset class="form-section" id="details">
-            <legend>About you</legend>
-          </fieldset>
+          <section class="form-section" id="details" aria-labelledby="sec-about">
+            <h2 id="sec-about">About you</h2>
+          </section>
 
-          <fieldset class="form-section">
-            <legend>Proof of residence</legend>
-            <div class="field">
-              <label for="id_photo">Photo of a valid ID</label>
-              <input id="id_photo" name="id_photo" type="file" accept="image/jpeg,image/png,image/webp">
-              <p class="hint">Use an ID that shows your name and address, such as a barangay ID, voter's ID, or driver's license. Make sure the text is readable. JPG, PNG, or WebP, up to 5 MB.</p>
-              <div id="photo-preview"></div>
-              <p class="error-text" data-for="id_photo" hidden></p>
-            </div>
+          <section class="form-section" aria-labelledby="sec-id">
+            <h2 id="sec-id">Proof of residence</h2>
+            <p class="muted">Staff use your ID to confirm that you live in the barangay. Only they can see it. Each photo can be JPG, PNG, or WebP, up to 5 MB.</p>
+            <div id="id-picker"></div>
             <div class="field">
               <label class="check"><input id="consent" name="consent" type="checkbox"> <span>I agree that the barangay may keep these details to process my certificate requests.</span></label>
               <p class="error-text" data-for="consent" hidden></p>
             </div>
-          </fieldset>
+          </section>
 
           <div><button class="btn btn-primary btn-lg" type="submit">Create account</button></div>
         </form>

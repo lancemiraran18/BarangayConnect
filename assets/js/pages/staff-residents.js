@@ -3,7 +3,7 @@ import { guard } from '../lib/auth.js';
 import { rpc, fetchAll, signedIdUrl } from '../lib/data.js';
 import { detailView } from '../lib/detail.js';
 import { mountShell, badge, busy, askReason, skeleton, toast, toastError, $ } from '../lib/ui.js';
-import { ACCOUNT_STATUS, esc, fmtDate, ageOn } from '../lib/format.js';
+import { ACCOUNT_STATUS, ID_TYPES, esc, fmtDate, ageOn, idComplete } from '../lib/format.js';
 
 const profile = await guard('staff');
 await mountShell({ profile });
@@ -53,7 +53,7 @@ async function load() {
   if (!rows.length) $('#rows').innerHTML = skeleton(5);
   try {
     rows = await fetchAll(() => db.from('profiles')
-      .select('id, email, full_name, birthdate, sex, address, phone, id_photo_path, status, reject_reason, created_at')
+      .select('id, email, full_name, birthdate, sex, address, phone, id_type, id_front_path, id_back_path, status, reject_reason, created_at')
       .eq('role', 'resident').order('created_at', { ascending: false }).order('id'));
     render();
   } catch (err) {
@@ -90,18 +90,23 @@ async function openDetail(id) {
     </div>
     <div class="dialog-actions">
       ${canDecide ? '<button class="btn btn-danger" type="button" data-act="reject">Reject</button>' : ''}
-      ${canDecide ? `<button class="btn btn-primary" type="button" data-act="approve"${r.id_photo_path ? '' : ' disabled'}>Approve resident</button>` : ''}
+      ${canDecide ? `<button class="btn btn-primary" type="button" data-act="approve"${idComplete(r) ? '' : ' disabled'}>Approve resident</button>` : ''}
     </div>`);
   render();
 
-  const url = await signedIdUrl(r.id_photo_path);
   const box = $('#id-box');
+  const [front, back] = await Promise.all([signedIdUrl(r.id_front_path), signedIdUrl(r.id_back_path)]);
   if (!box) return;
-  box.innerHTML = !r.id_photo_path
-    ? '<div class="notice warn"><b>No ID photo yet</b>The resident has not uploaded one, so the account cannot be approved.</div>'
-    : url
-      ? `<p class="small muted" style="margin-bottom: var(--space-2)">Check that the name and address match the details above. <a href="${esc(url)}" target="_blank" rel="noopener">Open full size</a></p><img class="id-photo" src="${esc(url)}" alt="ID photo of ${esc(r.full_name)}">`
-      : '<div class="notice bad">The ID photo could not be loaded.</div>';
+  if (!idComplete(r)) {
+    box.innerHTML = `<div class="notice warn"><b>ID photos are not complete</b>${r.id_front_path ? 'The back is missing.' : 'No photos were added yet.'} The account cannot be approved until the resident adds them.</div>`;
+    return;
+  }
+  const photo = (url, label) => (url
+    ? `<figure><a href="${esc(url)}" target="_blank" rel="noopener"><img class="id-photo" src="${esc(url)}" alt="${label} of ${esc(r.full_name)}'s ID"></a><figcaption>${label}. Tap to open full size.</figcaption></figure>`
+    : `<div class="notice bad">The ${label.toLowerCase()} could not be loaded.</div>`);
+  box.innerHTML = `
+    <p class="small muted" style="margin-bottom: var(--space-2)"><b>${esc(ID_TYPES[r.id_type] || 'ID')}.</b> Check that the name and address match the details above.</p>
+    <div class="id-pair">${photo(front, 'Front')}${r.id_type === 'passport' ? '' : photo(back, 'Back')}</div>`;
 }
 
 const ACTIONS = {

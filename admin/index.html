@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Admin overview | BarangayConnect</title>
+  <link rel="stylesheet" href="/assets/css/app.css">
+</head>
+<body>
+  <header id="shell"></header>
+  <main id="main" class="page">
+    <div class="page-head">
+      <div><h1>Admin overview</h1><p id="subtitle">Barangay setup and what needs attention today.</p></div>
+      <a class="btn btn-primary" href="/staff/">Open the request queue</a>
+    </div>
+
+    <div class="desk" id="desk" aria-label="Today at a glance"></div>
+
+    <div class="overview">
+      <section class="panel">
+        <h2>Setup</h2>
+        <p>Finish these so certificates print correctly and staff can start working.</p>
+        <ul class="checklist" id="checklist" style="margin-top: var(--space-4)"></ul>
+      </section>
+
+      <section class="panel flush">
+        <div style="padding: var(--space-5) var(--space-5) var(--space-3)">
+          <h2>Latest requests</h2>
+        </div>
+        <table class="table">
+          <thead><tr><th>Request</th><th>Resident</th><th>Certificate</th><th>Status</th></tr></thead>
+          <tbody id="recent"></tbody>
+        </table>
+        <div class="empty" id="recent-empty" hidden><h3>No requests yet</h3><p>They will appear here as residents send them.</p></div>
+      </section>
+    </div>
+  </main>
+  <script src="/assets/js/vendor/supabase.js"></script>
+  <script type="module" src="/assets/js/pages/admin-overview.js"></script>
+</body>
+</html>
