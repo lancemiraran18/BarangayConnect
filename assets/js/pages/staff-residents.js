@@ -102,7 +102,7 @@ async function openDetail(id) {
     return;
   }
   const photo = (url, label) => (url
-    ? `<figure><a href="${esc(url)}" target="_blank" rel="noopener"><img class="id-photo" src="${esc(url)}" alt="${label} of ${esc(r.full_name)}'s ID"></a><figcaption>${label}. Tap to open full size.</figcaption></figure>`
+    ? `<figure><button class="photo-btn" type="button" data-zoom><img class="id-photo" src="${esc(url)}" alt="${label} of ${esc(r.full_name)}'s ID"></button><figcaption>${label}. Tap to enlarge.</figcaption></figure>`
     : `<div class="notice bad">The ${label.toLowerCase()} could not be loaded.</div>`);
   box.innerHTML = `
     <p class="small muted" style="margin-bottom: var(--space-2)"><b>${esc(ID_TYPES[r.id_type] || 'ID')}.</b> Check that the name and address match the details above.</p>

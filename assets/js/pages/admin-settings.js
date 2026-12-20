@@ -15,7 +15,7 @@ const FIELDS = ['barangay_name', 'municipality', 'province', 'captain_name', 'ha
 FIELDS.forEach((name) => { form.elements[name].value = settings[name] ?? ''; });
 
 function showLogo() {
-  $('#logo-preview').innerHTML = logoUrl ? `<img src="${esc(logoUrl)}" alt="Current logo" width="96" height="96" style="object-fit:contain;border:1px solid var(--line);border-radius:6px;padding:4px;background:#fff">` : '';
+  $('#logo-preview').innerHTML = logoUrl ? `<img class="photo-preview" data-zoom src="${esc(logoUrl)}" alt="Current logo" width="96" height="96">` : '';
   $('#remove-logo').hidden = !logoUrl;
 }
 showLogo();
