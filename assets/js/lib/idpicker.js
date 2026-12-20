@@ -35,7 +35,7 @@ export function mountIdPicker(root, existing = {}) {
             <input class="sr-only" type="file" id="id-${side}" name="id_${side}" accept="image/jpeg,image/png,image/webp">
             <label class="dz-area" for="id-${side}">
               <span class="dz-empty">${d.art}<b>Add photo</b><small>${d.hint} Tap to take a photo or choose a file, or drop it here.</small></span>
-              <img class="dz-preview" alt="" hidden>
+              <img class="dz-preview" alt="" data-zoom hidden>
             </label>
             <div class="dz-bar" hidden>
               <span class="dz-name"></span>
