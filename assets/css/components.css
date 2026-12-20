@@ -184,6 +184,7 @@ legend { padding: 0; margin-bottom: var(--space-3); font: 500 1.1rem/1.25 var(--
 .dz { display: grid; gap: var(--space-2); align-content: start; min-width: 0; }
 .dz-label { font-weight: 600; font-size: 0.9rem; color: var(--ink); }
 .dz-area { position: relative; display: grid; place-items: center; aspect-ratio: 1.586 / 1; padding: var(--space-3); border: 2px dashed var(--line-strong); border-radius: var(--radius-l); background: linear-gradient(180deg, #f8fbff, #edf3ff); cursor: pointer; overflow: hidden; text-align: center; transition: border-color 0.15s, background-color 0.15s, box-shadow 0.15s; }
+.dz.has .dz-area { cursor: zoom-in; }
 .dz-area:hover, .dz.over .dz-area { border-color: var(--brand); background: var(--brand-tint); box-shadow: 0 16px 30px -22px rgba(37, 99, 230, 0.7); }
 .dz:focus-within .dz-area { outline: 3px solid rgba(37, 99, 230, 0.55); outline-offset: 2px; }
 .dz-empty { display: grid; justify-items: center; gap: 8px; color: var(--ink-2); font-size: 0.875rem; }
@@ -204,6 +205,19 @@ legend { padding: 0; margin-bottom: var(--space-3); font: 500 1.1rem/1.25 var(--
 .id-pair figure { margin: 0; display: grid; gap: 4px; }
 .id-pair figcaption { font-size: 0.85rem; color: var(--ink-3); }
 .id-pair .id-photo { width: 100%; max-height: none; object-fit: contain; }
+
+/* ---------- Photo zoom: tap a photo to see it large in the middle ---------- */
+.photo-btn { position: relative; display: block; width: 100%; padding: 0; border: 0; background: none; border-radius: var(--radius-m); cursor: zoom-in; }
+.photo-btn img { display: block; }
+.photo-btn::after { content: ""; position: absolute; right: 10px; bottom: 10px; width: 34px; height: 34px; border-radius: 50%; background: rgba(15, 36, 71, 0.78) var(--bk-expand) center / 18px no-repeat; transition: background-color 0.15s; }
+.photo-btn:hover::after { background-color: var(--brand); }
+.photo-preview[data-zoom] { cursor: zoom-in; object-fit: contain; }
+dialog.zoom { width: fit-content; max-width: 96vw; max-height: 96vh; padding: var(--space-2); overflow: hidden; background: #fff; cursor: zoom-out; }
+dialog.zoom img { display: block; max-width: calc(96vw - 16px); max-height: calc(96vh - 16px); width: auto; height: auto; object-fit: contain; border-radius: var(--radius-m); animation: zoom-in 0.2s ease-out; }
+dialog.zoom::backdrop { background: rgba(8, 20, 46, 0.72); }
+.zoom-close { position: absolute; top: 14px; right: 14px; width: 40px; height: 40px; border: 0; border-radius: 50%; background: rgba(15, 36, 71, 0.8); color: #fff; font: 400 1.6rem/1 var(--font-display); cursor: pointer; }
+.zoom-close:hover { background: var(--brand); }
+@keyframes zoom-in { from { opacity: 0; transform: scale(0.94); } }
 
 /* ---------- Status labels and notices ---------- */
 .badge { display: inline-flex; align-items: center; gap: 6px; padding: 3px 11px 3px 9px; border-radius: var(--radius-pill); font-size: 0.78rem; font-weight: 600; line-height: 1.4; white-space: nowrap; background: #e8eef8; color: var(--ink-2); }
