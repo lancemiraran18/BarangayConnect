@@ -1,5 +1,5 @@
 /* ---------- Icon pseudo-elements: set --ic on the element, the colour follows the text ---------- */
-.nav a::before, .nav .nav-extra::before, .who .name::before,
+.nav a::before, .nav .nav-extra::before,
 .notice::before, .empty::after, .type::after, .desk a.desk-item::after {
   content: ""; display: inline-block; flex: none; width: 18px; height: 18px; background: currentColor;
   -webkit-mask: var(--ic, var(--ic-dot)) center / contain no-repeat;
@@ -35,8 +35,8 @@
 .nav .nav-extra { display: none; }
 
 .who { display: flex; align-items: center; gap: var(--space-2); font-size: 0.9rem; }
-.who .name { --ic: var(--ic-user); display: block; max-width: 180px; height: 44px; line-height: 44px; padding: 0 18px 0 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; border-radius: var(--radius-pill); background: var(--glass); border: 1px solid var(--glass-line); box-shadow: var(--shadow-card); color: var(--ink); font: 500 0.9rem/44px var(--font-display); text-decoration: none; }
-.who .name::before { margin-right: 8px; vertical-align: -4px; color: var(--brand); }
+.who .name { display: flex; align-items: center; gap: 10px; max-width: 210px; height: 44px; padding: 0 16px 0 6px; border-radius: var(--radius-pill); background: var(--glass); border: 1px solid var(--glass-line); box-shadow: var(--shadow-card); color: var(--ink); font: 500 0.9rem var(--font-display); text-decoration: none; }
+.who .name > span:not(.avatar) { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .who a.name:hover { background: #fff; color: var(--navy); }
 .btn.menu-btn { display: none; margin-left: auto; }
 
@@ -270,9 +270,6 @@ dialog.zoom::backdrop { background: rgba(8, 20, 46, 0.72); }
   .table td.no-label { justify-content: flex-start; text-align: left; }
 }
 
-.skeleton td { padding: 16px var(--space-5); }
-.sk { display: block; height: 14px; border-radius: var(--radius-pill); background: linear-gradient(90deg, #e1eaf8 25%, #eff4fc 50%, #e1eaf8 75%); background-size: 200% 100%; animation: sk 1.3s ease-in-out infinite; }
-@keyframes sk { to { background-position: -200% 0; } }
 
 .empty { position: relative; padding: 112px var(--space-4) var(--space-7); text-align: center; color: var(--ink-2); }
 .empty::before { content: ""; position: absolute; left: 50%; top: 36px; width: 58px; height: 58px; margin-left: -29px; border-radius: 20px; background: var(--brand-tint); }

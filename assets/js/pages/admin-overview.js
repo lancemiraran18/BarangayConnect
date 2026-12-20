@@ -1,12 +1,16 @@
 import { db } from '../lib/supabase.js';
 import { guard } from '../lib/auth.js';
 import { fetchAll, getSettings } from '../lib/data.js';
-import { mountShell, badge, skeleton, toastError, $ } from '../lib/ui.js';
+import { mountShell, badge, toastError, reveal, countUp, $ } from '../lib/ui.js';
+import { skeleton, skeletonDesk, skeletonChecklist } from '../lib/skeleton.js';
 import { REQUEST_STATUS, TYPES, esc, fmtDate, fmtDateTime } from '../lib/format.js';
+
+$('#desk').innerHTML = skeletonDesk(4);
+$('#checklist').innerHTML = skeletonChecklist(4);
+$('#recent').innerHTML = skeleton(['two', 'one', 'one', 'badge'], 6);
 
 const profile = await guard('admin');
 await mountShell({ profile });
-$('#recent').innerHTML = skeleton(4);
 
 try {
   const [settings, accounts, requests, sms] = await Promise.all([
@@ -68,6 +72,11 @@ try {
     </tr>`).join('');
   $('#recent-empty').hidden = latest.length > 0;
   $('.table').hidden = latest.length === 0;
+  [$('#desk'), $('#checklist'), $('#recent')].forEach(reveal);
+  countUp($('#desk'));
 } catch (err) {
   toastError(err);
+  $('#desk').innerHTML = '';
+  $('#checklist').innerHTML = '';
+  $('#recent').innerHTML = '';
 }

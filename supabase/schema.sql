@@ -51,7 +51,8 @@ end $$;
 alter table public.profiles
   add column if not exists id_type text check (id_type in ('national', 'drivers', 'umid', 'passport', 'voters', 'postal', 'prc', 'senior', 'pwd', 'barangay', 'other')),
   add column if not exists id_front_path text,
-  add column if not exists id_back_path text;
+  add column if not exists id_back_path text,
+  add column if not exists avatar_path text;
 
 create sequence if not exists public.request_seq;
 create sequence if not exists public.certificate_seq;
@@ -221,7 +222,7 @@ create policy sms_log_read on public.sms_log for select using (public.is_staff()
 -- Browsers get only the writes they need. Everything else goes through the functions below.
 revoke insert, update, delete on all tables in schema public from anon, authenticated;
 grant insert (resident_id, type, purpose) on public.requests to authenticated;
-grant update (full_name, birthdate, sex, address, phone, id_type, id_front_path, id_back_path) on public.profiles to authenticated;
+grant update (full_name, birthdate, sex, address, phone, id_type, id_front_path, id_back_path, avatar_path) on public.profiles to authenticated;
 grant update (barangay_name, municipality, province, captain_name, hall_address,
               contact_phone, validity_days, logo_url, updated_at) on public.settings to authenticated;
 grant usage on sequence public.request_seq to authenticated;
@@ -395,12 +396,27 @@ on conflict (id) do update set file_size_limit = excluded.file_size_limit,
 drop policy if exists ids_insert      on storage.objects;
 drop policy if exists ids_read        on storage.objects;
 drop policy if exists branding_insert on storage.objects;
+drop policy if exists avatars_insert  on storage.objects;
+drop policy if exists avatars_read    on storage.objects;
+drop policy if exists avatars_delete  on storage.objects;
 create policy ids_insert on storage.objects for insert to authenticated
   with check (bucket_id = 'ids' and (storage.foldername(name))[1] = auth.uid()::text);
 create policy ids_read on storage.objects for select to authenticated
   using (bucket_id = 'ids' and ((storage.foldername(name))[1] = auth.uid()::text or public.is_staff()));
 create policy branding_insert on storage.objects for insert to authenticated
   with check (bucket_id = 'branding' and public.is_admin());
+
+-- Profile photos (optional): private. A person reaches only their own folder; staff reach all.
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('avatars', 'avatars', false, 1048576, array['image/jpeg', 'image/png', 'image/webp'])
+on conflict (id) do update set file_size_limit = excluded.file_size_limit,
+                               allowed_mime_types = excluded.allowed_mime_types;
+create policy avatars_insert on storage.objects for insert to authenticated
+  with check (bucket_id = 'avatars' and (storage.foldername(name))[1] = auth.uid()::text);
+create policy avatars_read on storage.objects for select to authenticated
+  using (bucket_id = 'avatars' and ((storage.foldername(name))[1] = auth.uid()::text or public.is_staff()));
+create policy avatars_delete on storage.objects for delete to authenticated
+  using (bucket_id = 'avatars' and (storage.foldername(name))[1] = auth.uid()::text);
 
 -- ============================================================
 -- 7. Repair, then first administrator

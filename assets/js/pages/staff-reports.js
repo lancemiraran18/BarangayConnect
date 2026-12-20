@@ -1,8 +1,11 @@
 import { db } from '../lib/supabase.js';
 import { guard } from '../lib/auth.js';
 import { fetchAll, getSettings } from '../lib/data.js';
-import { mountShell, toast, toastError, $ } from '../lib/ui.js';
+import { mountShell, toast, toastError, countUp, $ } from '../lib/ui.js';
+import { skeletonReport } from '../lib/skeleton.js';
 import { REQUEST_STATUS, TYPES, esc, fmtDate, fmtDateTime } from '../lib/format.js';
+
+$('#report').innerHTML = skeletonReport();
 
 const profile = await guard('staff');
 await mountShell({ profile });
@@ -68,7 +71,7 @@ function render() {
       <h2>Requests per ${monthly ? 'month' : 'day'}</h2>
       ${rows.length === 0 ? '<p class="muted" style="margin-top: var(--space-3)">No requests in this range.</p>' : `
         <div class="bars" role="img" aria-label="Bar chart of requests per ${monthly ? 'month' : 'day'}">
-          ${entries.map(([k, n]) => `<div class="col" style="height:${(n / peak) * 100}%" title="${label(k)}: ${n}"></div>`).join('')}
+          ${entries.map(([k, n], i) => `<div class="col" style="height:${(n / peak) * 100}%;--i:${i}" title="${label(k)}: ${n}"></div>`).join('')}
         </div>
         <div class="bar-axis"><span>${label(entries[0][0])}</span><span>Busiest: ${peak} in one ${monthly ? 'month' : 'day'}</span><span>${label(entries.at(-1)[0])}</span></div>`}
     </div>
@@ -93,14 +96,17 @@ async function load() {
   const end = new Date(`${$('#to').value}T00:00:00`);
   if (end < start) return toast('The end date is before the start date.', 'warn');
   end.setDate(end.getDate() + 1);
+  $('#report').innerHTML = skeletonReport();
   try {
     rows = await fetchAll(() => db.from('requests')
       .select('ref_no, type, purpose, status, created_at, ready_at, released_at, resident:profiles!resident_id(full_name)')
       .gte('created_at', start.toISOString()).lt('created_at', end.toISOString())
       .order('created_at').order('id'));
     render();
+    countUp($('#report .figures'));
   } catch (err) {
     toastError(err);
+    $('#report').innerHTML = '';
   }
 }
 

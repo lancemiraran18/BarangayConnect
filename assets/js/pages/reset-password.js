@@ -1,6 +1,6 @@
 import { db } from '../lib/supabase.js';
 import { currentProfile, homeFor } from '../lib/auth.js';
-import { showErrors, wirePasswordToggles } from '../lib/forms.js';
+import { showErrors, wirePasswordToggles, wirePasswordMeters } from '../lib/forms.js';
 import { mountShell, busy, flash, toastError, $ } from '../lib/ui.js';
 
 // The reset email opens this page with a token in the address. Note it before the client clears it.
@@ -8,6 +8,7 @@ const cameFromEmail = /type=recovery/.test(location.hash);
 
 await mountShell({ profile: null });
 wirePasswordToggles();
+wirePasswordMeters();
 
 const form = $('#reset');
 const state = $('#state');

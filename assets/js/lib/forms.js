@@ -80,3 +80,22 @@ export function wirePasswordToggles(root = document) {
     });
   });
 }
+
+// A four-bar strength meter under every "new password" box.
+const LEVELS = ['Too short', 'Weak', 'Okay', 'Good', 'Strong'];
+export function wirePasswordMeters(root = document) {
+  root.querySelectorAll('.pw input[name="password"][autocomplete="new-password"]').forEach((input) => {
+    const meter = document.createElement('div');
+    meter.className = 'meter';
+    meter.hidden = true;
+    meter.innerHTML = '<i></i><i></i><i></i><i></i><span aria-live="polite"></span>';
+    input.closest('.pw').after(meter);
+    input.addEventListener('input', () => {
+      const v = input.value;
+      const level = v.length < 8 ? 0 : Math.min(4, 1 + (v.length >= 12) + (/[a-z]/.test(v) && /[A-Z]/.test(v) && /\d/.test(v)) + /[^A-Za-z0-9]/.test(v));
+      meter.hidden = !v;
+      meter.dataset.level = String(level);
+      meter.lastElementChild.textContent = LEVELS[level];
+    });
+  });
+}

@@ -1,8 +1,9 @@
 import { db } from '../lib/supabase.js';
 import { currentProfile, homeFor } from '../lib/auth.js';
 import { saveIdDocuments, getSettings } from '../lib/data.js';
+import { mountAvatarField, saveAvatar } from '../lib/avatar.js';
 import { mountIdPicker } from '../lib/idpicker.js';
-import { detailFields, readDetails, showErrors, wirePasswordToggles } from '../lib/forms.js';
+import { detailFields, readDetails, showErrors, wirePasswordToggles, wirePasswordMeters } from '../lib/forms.js';
 import { mountShell, busy, flash, $ } from '../lib/ui.js';
 import { friendly } from '../lib/format.js';
 
@@ -11,8 +12,10 @@ if (existing) location.replace(homeFor(existing));
 await mountShell({ profile: null });
 
 $('#details').insertAdjacentHTML('beforeend', detailFields());
+const photoField = mountAvatarField($('#details'));
 $('#side-brgy').textContent = `Barangay ${(await getSettings()).barangay_name}`;
 wirePasswordToggles();
+wirePasswordMeters();
 const idPicker = mountIdPicker($('#id-picker'));
 
 const form = $('#register');
@@ -44,11 +47,21 @@ form.addEventListener('submit', async (e) => {
       $('#done').hidden = false;
       return;
     }
+    let idFailed = false;
     try {
       await saveIdDocuments(data.user.id, idPicker.read());
       flash('Account created. Staff will check your ID before you can request a certificate.');
     } catch (uploadError) {
+      idFailed = true;
       flash(`Account created, but the ID photo did not upload: ${friendly(uploadError)} Upload it again below.`, 'warn');
+    }
+    // The profile photo is optional, so a failure here never blocks registration.
+    if (photoField.read()) {
+      try {
+        await saveAvatar(data.user.id, photoField.read());
+      } catch {
+        if (!idFailed) flash('Account created, but your profile photo did not upload. You can add it on the Your account page.', 'warn');
+      }
     }
     location.href = '/resident/';
   });

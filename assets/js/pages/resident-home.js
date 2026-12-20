@@ -3,8 +3,13 @@ import { guard } from '../lib/auth.js';
 import { rpc, saveIdDocuments, signedIdUrl, getSettings } from '../lib/data.js';
 import { mountIdPicker } from '../lib/idpicker.js';
 import { detailFields, readDetails, showErrors } from '../lib/forms.js';
-import { mountShell, badge, busy, flash, toast, toastError, $ } from '../lib/ui.js';
+import { mountShell, badge, busy, flash, toast, toastError, reveal, $ } from '../lib/ui.js';
+import { skeletonStubs, skeletonTabs, skeletonNext } from '../lib/skeleton.js';
+import { avatar, hydrateAvatars } from '../lib/avatar.js';
 import { REQUEST_STATUS, TYPES, esc, fmtDate, idComplete } from '../lib/format.js';
+
+// The banner placeholder shows while the page finds out who is signed in.
+$('#next').innerHTML = skeletonNext();
 
 const profile = await guard('resident');
 await mountShell({ profile });
@@ -18,6 +23,9 @@ function greeting() {
   return `Magandang ${word}${first ? `, ${first}` : ''}.`;
 }
 $('#hello').textContent = greeting();
+// Tapping the photo goes to Your account, where it can be added or changed.
+$('#me').innerHTML = avatar(profile.full_name || profile.email, profile.avatar_path, 68);
+hydrateAvatars($('#me'));
 
 // ---------- Account state ----------
 const account = $('#account');
@@ -57,6 +65,8 @@ async function accountForm({ withDetails, submit }) {
     });
   });
 }
+
+if (profile.status !== 'approved') $('#next').innerHTML = '';
 
 if (profile.status === 'approved') {
   $('#requests').hidden = false;
@@ -115,7 +125,7 @@ function stub(r) {
   const serial = parts[2] ?? r.ref_no;
   return `
     <article class="stub${r.status === 'ready' ? ' is-ready' : ''}" aria-label="Request ${esc(r.ref_no)}">
-      <div class="stub-no"><small>${year ? `BC ${esc(year)}` : 'Request'}</small><b>${esc(serial)}</b></div>
+      <div class="stub-no"><small>${year ? `BC ${esc(year)}` : 'Request'}</small><b>${esc(serial)}</b><button class="copy" type="button" data-copy="${esc(r.ref_no)}" aria-label="Copy reference number ${esc(r.ref_no)}">Copy</button></div>
       <div class="stub-main">
         <div class="stub-top">
           <div><h3>${esc(TYPES[r.type]?.label)}</h3><p>For ${esc(r.purpose)}. Sent ${fmtDate(r.created_at)}.</p></div>
@@ -157,13 +167,20 @@ function render() {
 }
 
 async function loadRequests() {
+  const first = !$('#stubs').children.length; // nothing drawn yet
+  if (first) {
+    $('#next').innerHTML = skeletonNext();
+    $('#tabs').innerHTML = skeletonTabs([112, 118, 98, 62]);
+    $('#stubs').innerHTML = skeletonStubs(2);
+  }
   const { data, error } = await db.from('requests')
     .select('id, ref_no, type, purpose, status, reject_reason, created_at, released_at')
     .order('created_at', { ascending: false });
-  if (error) return toastError(error);
+  if (error) { $('#next').innerHTML = ''; $('#tabs').innerHTML = ''; $('#stubs').innerHTML = ''; return toastError(error); }
   requests = data;
   group = requests.some((r) => GROUPS.active.statuses.includes(r.status)) ? 'active' : 'all';
   render();
+  if (first) { reveal($('#stubs')); reveal($('#next')); }
 }
 
 $('#tabs').addEventListener('click', (e) => {

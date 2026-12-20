@@ -2,14 +2,21 @@ import { db } from '../lib/supabase.js';
 import { guard } from '../lib/auth.js';
 import { rpc, fetchAll, sendSms } from '../lib/data.js';
 import { detailView } from '../lib/detail.js';
-import { mountShell, badge, busy, askReason, skeleton, toast, toastError, $ } from '../lib/ui.js';
-import { REQUEST_STATUS, TYPES, esc, fmtDate, fmtDateTime, ageOn } from '../lib/format.js';
+import { mountShell, badge, busy, askReason, toast, toastError, reveal, countUp, $ } from '../lib/ui.js';
+import { skeleton, skeletonDesk, skeletonTabs } from '../lib/skeleton.js';
+import { avatar, hydrateAvatars } from '../lib/avatar.js';
+import { REQUEST_STATUS, TYPES, esc, fmtDate, fmtDateTime, ageOn, ago } from '../lib/format.js';
+
+// Placeholders appear at once and have the same shape as the real list.
+$('#desk').innerHTML = skeletonDesk(4);
+$('#tabs').innerHTML = skeletonTabs([112, 118, 150, 112, 96, 58]);
+$('#rows').innerHTML = skeleton(['two', 'person', 'two', 'badge', 'btn']);
 
 const profile = await guard('staff');
 await mountShell({ profile });
 
 const SELECT = `id, ref_no, type, purpose, status, reject_reason, created_at, reviewed_at, ready_at, released_at,
-  resident:profiles!resident_id(id, full_name, birthdate, sex, address, phone),
+  resident:profiles!resident_id(id, full_name, birthdate, sex, address, phone, avatar_path),
   certificate:certificates(id, cert_no, verify_code, valid_until, revoked_at)`;
 
 const TABS = {
@@ -60,23 +67,29 @@ function render() {
   const list = visibleRows();
   $('#rows').innerHTML = list.map((r) => `
     <tr class="click${view.wide && r.id === currentId ? ' selected' : ''}" data-id="${r.id}">
-      <td data-label="Request"><span class="ref">${esc(r.ref_no)}</span><span class="sub">${fmtDate(r.created_at)}</span></td>
-      <td data-label="Resident">${esc(r.resident?.full_name)}<span class="sub">${esc(r.resident?.phone)}</span></td>
+      <td data-label="Request"><span class="ref">${esc(r.ref_no)}</span><span class="sub${waitingTooLong(r) ? ' late' : ''}" title="${esc(fmtDateTime(r.created_at))}">${QUEUE_TABS.includes(r.status) ? ago(r.created_at) : fmtDate(r.created_at)}</span></td>
+      <td data-label="Resident"><span class="who-cell">${avatar(r.resident?.full_name, r.resident?.avatar_path, 36)}<span>${esc(r.resident?.full_name)}<span class="sub">${esc(r.resident?.phone)}</span></span></span></td>
       <td data-label="Certificate">${esc(TYPES[r.type]?.label)}<span class="sub">${esc(r.purpose)}</span></td>
       <td data-label="Status">${badge(REQUEST_STATUS, r.status)}</td>
       <td class="no-label"><button class="btn btn-sm" type="button" data-open>Open</button></td>
     </tr>`).join('');
   $('.table').hidden = list.length === 0;
   $('#empty').hidden = list.length > 0;
+  hydrateAvatars($('#rows'));
 }
 
+// Open requests that have waited more than three days are marked in the list.
+const waitingTooLong = (r) => QUEUE_TABS.includes(r.status) && Date.now() - new Date(r.created_at) > 3 * 864e5;
+
 async function load() {
-  if (!rows.length) $('#rows').innerHTML = skeleton(5);
+  const first = !rows.length;
   try {
     rows = await fetchAll(() => db.from('requests').select(SELECT).order('created_at', { ascending: false }).order('id'));
     render();
+    if (first) { reveal($('#desk')); reveal($('#rows')); countUp($('#desk')); }
   } catch (err) {
     toastError(err);
+    if (first) render();
   }
 }
 
@@ -120,13 +133,13 @@ function openDetail(id) {
 
   const html = `
     <div class="dialog-head">
-      <div><h2>${esc(TYPES[r.type]?.label)}</h2><p class="muted small">${esc(r.ref_no)}</p></div>
+      <div><h2>${esc(TYPES[r.type]?.label)}</h2><p class="muted small">${esc(r.ref_no)} <button class="copy" type="button" data-copy="${esc(r.ref_no)}" aria-label="Copy reference number">Copy</button></p></div>
       <button class="btn btn-quiet btn-sm" type="button" data-close>Close</button>
     </div>
     <div class="dialog-body">
       <div>${badge(REQUEST_STATUS, r.status)}</div>
       <dl class="facts">
-        <dt>Resident</dt><dd>${esc(p.full_name)}</dd>
+        <dt>Resident</dt><dd><span class="who-cell">${avatar(p.full_name, p.avatar_path, 36)}<span>${esc(p.full_name)}</span></span></dd>
         <dt>Age and sex</dt><dd>${ageOn(p.birthdate) ?? '-'} years old, ${esc(p.sex)}</dd>
         <dt>Address</dt><dd>${esc(p.address)}</dd>
         <dt>Mobile</dt><dd>${esc(p.phone)}</dd>
@@ -142,6 +155,7 @@ function openDetail(id) {
     </div>
     <div class="dialog-actions">${actionsFor(r)}</div>`;
   view.show(html);
+  hydrateAvatars(view.wide ? $('#pane') : $('#detail'));
   render();
   if ($('#sms-line')) showSmsLine(r.id);
 }
@@ -229,3 +243,5 @@ view.onClick(async (e) => {
 });
 
 await load();
+// Keep the list fresh while the page is open.
+setInterval(() => { if (!document.hidden) load(); }, 60000);

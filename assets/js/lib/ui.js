@@ -3,6 +3,10 @@ import { configured } from './supabase.js';
 import { getSettings } from './data.js';
 import { signOut, currentProfile, homeFor, isStaff, isAdmin } from './auth.js';
 import { esc, friendly } from './format.js';
+import { avatar, hydrateAvatars } from './avatar.js';
+import './fx.js';
+
+export { countUp, reveal } from './fx.js';
 
 export const $ = (selector, root = document) => root.querySelector(selector);
 export const $$ = (selector, root = document) => [...root.querySelectorAll(selector)];
@@ -20,6 +24,7 @@ export function toast(message, tone = 'ok') {
   el.className = `toast ${tone}`;
   el.textContent = message;
   box.append(el);
+  setTimeout(() => el.classList.add('out'), 4600);
   setTimeout(() => el.remove(), 5000);
 }
 
@@ -48,6 +53,29 @@ document.addEventListener('click', (e) => {
   d.showModal();
 });
 
+// ---------- Copy to clipboard: <button data-copy="BC-2026-00001"> ----------
+document.addEventListener('click', async (e) => {
+  const button = e.target.closest('[data-copy]');
+  if (!button) return;
+  try {
+    await navigator.clipboard.writeText(button.dataset.copy);
+    toast(`Copied ${button.dataset.copy}`);
+  } catch {
+    toast('Could not copy. Select the number and copy it by hand.', 'warn');
+  }
+});
+
+// ---------- Press / to jump to the search box on list pages ----------
+document.addEventListener('keydown', (e) => {
+  if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName) || document.activeElement?.isContentEditable) return;
+  const q = $('#q');
+  if (!q) return;
+  e.preventDefault();
+  q.focus();
+  q.select();
+});
+
 // A message that survives one page change (for example after saving a form).
 export const flash = (message, tone = 'ok') => sessionStorage.setItem('bc-flash', JSON.stringify({ message, tone }));
 
@@ -55,11 +83,13 @@ export const flash = (message, tone = 'ok') => sessionStorage.setItem('bc-flash'
 export async function busy(button, task) {
   const label = button.textContent;
   button.disabled = true;
+  button.setAttribute('aria-busy', 'true');
   button.textContent = 'Please wait...';
   try {
     return await task();
   } finally {
     button.disabled = false;
+    button.removeAttribute('aria-busy');
     button.textContent = label;
   }
 }
@@ -119,7 +149,7 @@ export async function mountShell({ profile } = {}) {
   else links = NAV.resident;
 
   const right = profile
-    ? `<div class="who"><a class="name" href="/account.html" title="Your account">${esc(profile.full_name || profile.email)}</a><button class="btn btn-sm btn-light" id="signout" type="button">Sign out</button></div>`
+    ? `<div class="who"><a class="name" href="/account.html" title="Your account">${avatar(profile.full_name || profile.email, profile.avatar_path, 32)}<span>${esc(profile.full_name || profile.email)}</span></a><button class="btn btn-sm btn-light" id="signout" type="button">Sign out</button></div>`
     : `<div class="who"><a class="btn btn-sm btn-light" href="/login.html">Log in</a><a class="btn btn-sm btn-sun" href="/register.html">Register</a></div>`;
 
   document.body.insertAdjacentHTML('afterbegin', '<div class="flag-strip" aria-hidden="true"></div>');
@@ -140,6 +170,7 @@ export async function mountShell({ profile } = {}) {
       </nav>
       ${right}
     </div>`;
+  hydrateAvatars(shell);
   $('#signout')?.addEventListener('click', signOut);
   $('#signout-nav')?.addEventListener('click', signOut);
   $('#menu-btn')?.addEventListener('click', (e) => {
@@ -164,10 +195,6 @@ export async function mountShell({ profile } = {}) {
     toast(message, tone);
   }
 }
-
-// Placeholder rows shown while a table loads.
-export const skeleton = (columns, rows = 4) =>
-  Array.from({ length: rows }, () => `<tr class="skeleton">${'<td><span class="sk"></span></td>'.repeat(columns)}</tr>`).join('');
 
 // A reusable status label. map is REQUEST_STATUS or ACCOUNT_STATUS.
 export const badge = (map, key) => `<span class="badge ${map[key]?.tone || 'muted'}">${esc(map[key]?.label || key)}</span>`;

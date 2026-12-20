@@ -56,6 +56,16 @@ export const fmtDate = (v) =>
 export const fmtDateTime = (v) =>
   v ? new Intl.DateTimeFormat('en-PH', { dateStyle: 'medium', timeStyle: 'short' }).format(toDate(v)) : '-';
 
+// "just now", "5 min ago", "3 hours ago", "2 days ago", then the plain date.
+export function ago(v) {
+  const sec = (Date.now() - new Date(v)) / 1000;
+  if (sec < 60) return 'just now';
+  if (sec < 3600) return `${Math.floor(sec / 60)} min ago`;
+  if (sec < 86400) { const h = Math.floor(sec / 3600); return `${h} hour${h === 1 ? '' : 's'} ago`; }
+  const d = Math.floor(sec / 86400);
+  return d < 14 ? `${d} day${d === 1 ? '' : 's'} ago` : fmtDate(v);
+}
+
 export function ageOn(birthdate, on = new Date()) {
   if (!birthdate) return null;
   const b = toDate(birthdate);
