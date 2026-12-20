@@ -25,6 +25,29 @@ export function toast(message, tone = 'ok') {
 
 export const toastError = (err) => toast(friendly(err), 'bad');
 
+// ---------- Tap a photo to see it large in the middle of the screen ----------
+// Mark an <img> (or a button that holds one) with data-zoom. Click or Esc closes it.
+document.addEventListener('click', (e) => {
+  const hit = e.target.closest('[data-zoom]');
+  const img = hit?.matches('img') ? hit : hit?.querySelector('img');
+  if (!img) return;
+  e.preventDefault();
+  let d = $('#zoom');
+  if (!d) {
+    d = document.createElement('dialog');
+    d.id = 'zoom';
+    d.className = 'zoom';
+    d.setAttribute('aria-label', 'Enlarged photo');
+    d.innerHTML = '<button class="zoom-close" type="button" aria-label="Close photo">&times;</button><img alt="">';
+    d.addEventListener('click', () => d.close());
+    document.body.append(d);
+  }
+  const big = $('img', d);
+  big.src = img.currentSrc || img.src;
+  big.alt = img.alt;
+  d.showModal();
+});
+
 // A message that survives one page change (for example after saving a form).
 export const flash = (message, tone = 'ok') => sessionStorage.setItem('bc-flash', JSON.stringify({ message, tone }));
 
