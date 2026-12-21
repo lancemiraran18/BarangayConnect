@@ -69,3 +69,15 @@ export async function sendSms(requestId) {
   if (error) return { status: 'failed', detail: 'The SMS service could not be reached.' };
   return data;
 }
+
+// Filed for someone else: show that person, and keep who filed it.
+export function asHolder(r) {
+  if (!r.holder_name) return r;
+  const filer = r.resident || {};
+  r.filer = filer.full_name;
+  r.resident = {
+    full_name: r.holder_name, birthdate: r.holder_birthdate, sex: r.holder_sex, address: r.holder_address,
+    phone: r.holder_phone || (r.holder_relation === 'Walk-in' ? '' : filer.phone),
+  };
+  return r;
+}

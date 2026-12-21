@@ -1,6 +1,6 @@
 import { db } from '../lib/supabase.js';
 import { guard } from '../lib/auth.js';
-import { fetchAll, getSettings } from '../lib/data.js';
+import { fetchAll, getSettings, asHolder } from '../lib/data.js';
 import { mountShell, toast, toastError, countUp, $ } from '../lib/ui.js';
 import { skeletonReport } from '../lib/skeleton.js';
 import { REQUEST_STATUS, TYPES, esc, fmtDate, fmtDateTime } from '../lib/format.js';
@@ -99,7 +99,7 @@ async function load() {
   $('#report').innerHTML = skeletonReport();
   try {
     rows = await fetchAll(() => db.from('requests')
-      .select('ref_no, type, purpose, status, created_at, ready_at, released_at, resident:profiles!resident_id(full_name)')
+      .select('ref_no, type, purpose, status, created_at, ready_at, released_at, holder_name, resident:profiles!resident_id(full_name)')
       .gte('created_at', start.toISOString()).lt('created_at', end.toISOString())
       .order('created_at').order('id'));
     render();
@@ -120,7 +120,7 @@ const cell = (v) => {
 $('#csv').addEventListener('click', () => {
   const head = ['Reference', 'Resident', 'Certificate', 'Purpose', 'Status', 'Submitted', 'Ready', 'Released'];
   const lines = rows.map((r) => [
-    r.ref_no, r.resident?.full_name, TYPES[r.type]?.label, r.purpose, REQUEST_STATUS[r.status]?.label,
+    r.ref_no, asHolder(r).resident?.full_name, TYPES[r.type]?.label, r.purpose, REQUEST_STATUS[r.status]?.label,
     fmtDateTime(r.created_at), r.ready_at ? fmtDateTime(r.ready_at) : '', r.released_at ? fmtDateTime(r.released_at) : '',
   ].map(cell).join(','));
   const blob = new Blob([`\uFEFF${[head.map(cell).join(','), ...lines].join('\r\n')}`], { type: 'text/csv;charset=utf-8' });

@@ -174,10 +174,10 @@ async function loadRequests() {
     $('#stubs').innerHTML = skeletonStubs(2);
   }
   const { data, error } = await db.from('requests')
-    .select('id, ref_no, type, purpose, status, reject_reason, created_at, released_at')
+    .select('id, ref_no, type, purpose, status, reject_reason, created_at, released_at, holder_name')
     .order('created_at', { ascending: false });
   if (error) { $('#next').innerHTML = ''; $('#tabs').innerHTML = ''; $('#stubs').innerHTML = ''; return toastError(error); }
-  requests = data;
+  requests = data.map((r) => (r.holder_name ? { ...r, purpose: `For ${r.holder_name}: ${r.purpose}` } : r));
   group = requests.some((r) => GROUPS.active.statuses.includes(r.status)) ? 'active' : 'all';
   render();
   if (first) { reveal($('#stubs')); reveal($('#next')); }

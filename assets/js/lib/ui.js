@@ -127,9 +127,9 @@ export function askReason({ title, label, confirmText = 'Confirm' }) {
 const MARK = `<svg width="40" height="40" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="18.5" fill="#1d3a68" stroke="#f2b800" stroke-width="2"/><path d="M11 20.5 20 13l9 7.5V28H11z" fill="none" stroke="#fff" stroke-width="2" stroke-linejoin="round"/><path d="M16 24.2l3 2.8 5.5-5.8" fill="none" stroke="#f2b800" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 
 const NAV = {
-  resident: [['My requests', '/resident/'], ['New request', '/resident/new-request.html']],
-  staff: [['Requests', '/staff/'], ['Residents', '/staff/residents.html'], ['Reports', '/staff/reports.html']],
-  admin: [['Overview', '/admin/']],
+  resident: [['Announcements', '/announcements.html'], ['My requests', '/resident/'], ['New request', '/resident/new-request.html'], ['For family', '/for-someone.html']],
+  staff: [['Announcements', '/announcements.html'], ['Requests', '/staff/'], ['Residents', '/staff/residents.html'], ['Reports', '/staff/reports.html'], ['Walk-in', '/for-someone.html']],
+  admin: [['Announcements', '/announcements.html'], ['Overview', '/admin/']],
   adminMore: [['Users', '/admin/users.html'], ['Settings', '/admin/settings.html']],
 };
 
@@ -143,8 +143,8 @@ export async function mountShell({ profile } = {}) {
   const s = await getSettings();
 
   let links;
-  if (!profile) links = [['Verify a certificate', '/verify.html']];
-  else if (isAdmin(profile)) links = [...NAV.admin, ...NAV.staff, ...NAV.adminMore];
+  if (!profile) links = [['Announcements', '/announcements.html'], ['Verify a certificate', '/verify.html']];
+  else if (isAdmin(profile)) links = [...NAV.admin, ...NAV.staff.slice(1), ...NAV.adminMore];
   else if (isStaff(profile)) links = NAV.staff;
   else links = NAV.resident;
 

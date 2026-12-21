@@ -1,6 +1,6 @@
 import { db } from '../lib/supabase.js';
 import { guard } from '../lib/auth.js';
-import { fetchAll, getSettings } from '../lib/data.js';
+import { fetchAll, getSettings, asHolder } from '../lib/data.js';
 import { mountShell, badge, toastError, reveal, countUp, $ } from '../lib/ui.js';
 import { skeleton, skeletonDesk, skeletonChecklist } from '../lib/skeleton.js';
 import { REQUEST_STATUS, TYPES, esc, fmtDate, fmtDateTime } from '../lib/format.js';
@@ -17,7 +17,7 @@ try {
     getSettings(true),
     fetchAll(() => db.from('profiles').select('id, role, status').order('created_at').order('id')),
     fetchAll(() => db.from('requests')
-      .select('id, ref_no, type, status, created_at, resident:profiles!resident_id(full_name)')
+      .select('id, ref_no, type, status, created_at, holder_name, resident:profiles!resident_id(full_name)')
       .order('created_at', { ascending: false }).order('id')),
     db.from('sms_log').select('status, detail, created_at').order('created_at', { ascending: false }).limit(1),
   ]);
@@ -66,7 +66,7 @@ try {
   $('#recent').innerHTML = latest.map((r) => `
     <tr>
       <td data-label="Request"><span class="ref">${esc(r.ref_no)}</span><span class="sub">${fmtDate(r.created_at)}</span></td>
-      <td data-label="Resident">${esc(r.resident?.full_name)}</td>
+      <td data-label="Resident">${esc(asHolder(r).resident?.full_name)}</td>
       <td data-label="Certificate">${esc(TYPES[r.type]?.short)}</td>
       <td data-label="Status">${badge(REQUEST_STATUS, r.status)}</td>
     </tr>`).join('');

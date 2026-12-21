@@ -1,6 +1,6 @@
 import { db } from '../lib/supabase.js';
 import { guard } from '../lib/auth.js';
-import { rpc, fetchAll, sendSms } from '../lib/data.js';
+import { rpc, fetchAll, sendSms, asHolder } from '../lib/data.js';
 import { detailView } from '../lib/detail.js';
 import { mountShell, badge, busy, askReason, toast, toastError, reveal, countUp, $ } from '../lib/ui.js';
 import { skeleton, skeletonDesk, skeletonTabs } from '../lib/skeleton.js';
@@ -16,6 +16,7 @@ const profile = await guard('staff');
 await mountShell({ profile });
 
 const SELECT = `id, ref_no, type, purpose, status, reject_reason, created_at, reviewed_at, ready_at, released_at,
+  holder_name, holder_birthdate, holder_sex, holder_address, holder_phone, holder_relation,
   resident:profiles!resident_id(id, full_name, birthdate, sex, address, phone, avatar_path),
   certificate:certificates(id, cert_no, verify_code, valid_until, revoked_at)`;
 
@@ -85,6 +86,7 @@ async function load() {
   const first = !rows.length;
   try {
     rows = await fetchAll(() => db.from('requests').select(SELECT).order('created_at', { ascending: false }).order('id'));
+    rows.forEach(asHolder);
     render();
     if (first) { reveal($('#desk')); reveal($('#rows')); countUp($('#desk')); }
   } catch (err) {
@@ -143,6 +145,7 @@ function openDetail(id) {
         <dt>Age and sex</dt><dd>${ageOn(p.birthdate) ?? '-'} years old, ${esc(p.sex)}</dd>
         <dt>Address</dt><dd>${esc(p.address)}</dd>
         <dt>Mobile</dt><dd>${esc(p.phone)}</dd>
+        ${r.holder_name ? `<dt>Filed by</dt><dd>${esc(r.filer)} (${esc(r.holder_relation)}). Check ID and relationship.</dd>` : ''}
         <dt>Purpose</dt><dd>${esc(r.purpose)}</dd>
         ${c ? `<dt>Certificate no.</dt><dd>${esc(c.cert_no)}${c.revoked_at ? ' (cancelled)' : ''}</dd><dt>Valid until</dt><dd>${fmtDate(c.valid_until)}</dd>` : ''}
       </dl>
@@ -179,7 +182,7 @@ async function showSmsLine(requestId) {
 
 function reportSms(result, phone) {
   if (result.status === 'sent') toast(`SMS sent to ${phone}.`);
-  else if (result.status === 'skipped') toast('Marked ready. SMS is not set up yet, so no text was sent.', 'warn');
+  else if (result.status === 'skipped') toast(`Marked ready. No text sent: ${result.detail}.`, 'warn');
   else toast(`The SMS was not sent. ${result.detail || ''}`.trim(), 'warn');
 }
 

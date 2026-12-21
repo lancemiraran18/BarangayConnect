@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Announcements | BarangayConnect</title>
+  <link rel="stylesheet" href="/assets/css/app.css">
+</head>
+<body>
+  <header id="shell"></header>
+  <main id="main" class="page">
+    <div class="page-head"><div><h1>Announcements</h1><p>News and advisories from the barangay hall.</p></div></div>
+    <form class="panel stack" id="post" hidden>
+      <div class="field"><label for="title">Title</label><input id="title" minlength="3" maxlength="80" required></div>
+      <div class="field"><label for="body">Message</label><textarea id="body" rows="3" minlength="3" maxlength="600" required></textarea></div>
+      <div class="field"><label for="purok">Purok number (leave blank for everyone)</label><input id="purok" type="number" min="1" max="99"></div>
+      <label><input id="sms" type="checkbox"> Also send by text (uses SMS credits, first 300 characters)</label>
+      <button class="btn btn-primary" type="submit">Post announcement</button>
+    </form>
+    <div class="stack" id="list" style="margin-top: var(--space-5)">Loading…</div>
+  </main>
+  <footer id="foot"></footer>
+  <script src="/assets/js/vendor/supabase.js"></script>
+  <script type="module" src="/assets/js/pages/announcements.js"></script>
+</body>
+</html>
