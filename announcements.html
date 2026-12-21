@@ -5,19 +5,34 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Announcements | BarangayConnect</title>
   <link rel="stylesheet" href="/assets/css/app.css">
+  <link rel="stylesheet" href="/assets/css/announcements.css">
 </head>
 <body>
   <header id="shell"></header>
   <main id="main" class="page">
-    <div class="page-head"><div><h1>Announcements</h1><p>News and advisories from the barangay hall.</p></div></div>
-    <form class="panel stack" id="post" hidden>
-      <div class="field"><label for="title">Title</label><input id="title" minlength="3" maxlength="80" required></div>
-      <div class="field"><label for="body">Message</label><textarea id="body" rows="3" minlength="3" maxlength="600" required></textarea></div>
-      <div class="field"><label for="purok">Purok number (leave blank for everyone)</label><input id="purok" type="number" min="1" max="99"></div>
-      <label><input id="sms" type="checkbox"> Also send by text (uses SMS credits, first 300 characters)</label>
-      <button class="btn btn-primary" type="submit">Post announcement</button>
+    <div class="page-head">
+      <div><h1>Announcements</h1><p>News and advisories from the barangay hall.</p></div>
+      <button class="btn btn-primary" id="new" type="button" aria-expanded="false" aria-controls="post" hidden>New announcement</button>
+    </div>
+    <form class="panel ann-form" id="post" hidden>
+      <div class="ann-fields">
+        <div class="field wide"><label for="title">Title</label><input id="title" minlength="3" maxlength="80" required></div>
+        <div class="field wide"><label for="body">Message</label><textarea id="body" rows="4" minlength="3" maxlength="600" required></textarea><small id="count" class="muted"></small></div>
+        <div class="field"><label for="category">Category</label><select id="category"></select></div>
+        <div class="field"><label for="purok">Purok (blank for all)</label><input id="purok" type="number" min="1" max="99"></div>
+        <div class="field"><label for="event">Event date (optional)</label><input id="event" type="date"></div>
+        <label class="ann-drop wide"><span id="drop-text">Add a photo. Tap or drop it here.</span><img id="preview" alt="Photo preview" hidden><input id="photo" type="file" accept="image/*"></label>
+        <button type="button" class="btn btn-sm wide" id="unphoto" hidden>Remove photo</button>
+      </div>
+      <label class="check"><input id="pinned" type="checkbox"><span>Pin to the top</span></label>
+      <label class="check"><input id="sms" type="checkbox"><span>Also send by text (uses SMS credits)</span></label>
+      <button class="btn btn-primary btn-lg" type="submit">Post announcement</button>
     </form>
-    <div class="stack" id="list" style="margin-top: var(--space-5)">Loading…</div>
+    <div class="ann-tools">
+      <div class="ann-chips" id="chips" role="group" aria-label="Filter by category"></div>
+      <input id="q" type="search" placeholder="Search announcements" aria-label="Search announcements">
+    </div>
+    <div class="ann-grid" id="list">Loading…</div>
   </main>
   <footer id="foot"></footer>
   <script src="/assets/js/vendor/supabase.js"></script>

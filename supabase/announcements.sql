@@ -19,3 +19,22 @@ revoke all on public.announcements from anon, authenticated;
 grant select on public.announcements to anon, authenticated;
 grant insert (title, body, purok), delete on public.announcements to authenticated;
 grant all on public.announcements to service_role;
+
+-- Photos, categories, pinning, event dates.
+alter table public.announcements
+  add column if not exists category text not null default 'General'
+    check (category in ('General', 'Health', 'Clean-up', 'Water and power', 'Emergency')),
+  add column if not exists pinned boolean not null default false,
+  add column if not exists event_on date,
+  add column if not exists image_path text check (image_path ~ '^[a-z0-9-]+\.jpg$');
+grant insert (category, pinned, event_on, image_path), update (pinned) on public.announcements to authenticated;
+drop policy if exists ann_pin on public.announcements;
+create policy ann_pin on public.announcements for update using (public.is_staff()) with check (public.is_staff());
+
+insert into storage.buckets (id, name, public, file_size_limit, allowed_mime_types)
+values ('announcements', 'announcements', true, 2097152, array['image/jpeg'])
+on conflict (id) do nothing;
+drop policy if exists ann_photos on storage.objects;
+create policy ann_photos on storage.objects for all to authenticated
+  using (bucket_id = 'announcements' and public.is_staff())
+  with check (bucket_id = 'announcements' and public.is_staff());

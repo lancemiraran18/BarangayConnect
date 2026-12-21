@@ -1,0 +1,40 @@
+/* Announcements: a barangay bulletin board. The tear-off date marks events. */
+.ann-form { display: grid; gap: var(--space-4); max-width: 760px; margin-bottom: var(--space-6); }
+.ann-fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-4); }
+.ann-fields .wide { grid-column: 1 / -1; }
+.ann-drop { position: relative; display: grid; place-items: center; min-height: 120px; padding: var(--space-3); border: 2px dashed var(--line-strong); border-radius: var(--radius-s); background: var(--surface-2); color: var(--ink-2); text-align: center; }
+.ann-drop:focus-within, .ann-drop:hover { border-color: var(--brand); background: var(--brand-tint); }
+.ann-drop input { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; }
+.ann-drop img { max-width: 100%; max-height: 240px; border-radius: var(--radius-s); }
+.ann-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); margin-bottom: var(--space-5); }
+.ann-tools input { width: 100%; max-width: 300px; }
+.ann-chips { display: flex; gap: var(--space-2); max-width: 100%; overflow-x: auto; padding: 4px; }
+.ann-chips button { flex: none; min-height: 40px; padding: 0 16px; border: 1px solid var(--line-strong); border-radius: var(--radius-pill); background: var(--surface); color: var(--ink-2); font: inherit; cursor: pointer; }
+.ann-chips button[aria-pressed="true"] { background: var(--navy); border-color: var(--navy); color: #fff; }
+.ann-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: var(--space-5); align-items: start; }
+.ann-grid > p, .ann.feature { grid-column: 1 / -1; }
+.ann { --cat: var(--brand); overflow: hidden; background: var(--surface); border: 1px solid var(--line); border-top: 6px solid var(--cat); border-radius: var(--radius-m); box-shadow: var(--shadow-card); }
+.ann[data-cat="Health"] { --cat: var(--ok); }
+.ann[data-cat="Clean-up"] { --cat: var(--sun); }
+.ann[data-cat="Water and power"] { --cat: #0f7c96; }
+.ann[data-cat="Emergency"] { --cat: var(--bad); background: var(--bad-tint); }
+.ann-photo { display: block; width: 100%; padding: 0; border: 0; background: var(--surface-2); cursor: zoom-in; }
+.ann-photo img { display: block; width: 100%; aspect-ratio: 16 / 9; object-fit: cover; }
+.ann-body { display: grid; align-content: start; gap: var(--space-3); padding: var(--space-5); }
+.ann-head { display: flex; align-items: center; gap: var(--space-4); }
+.ann-head h2 { margin: 0; overflow-wrap: anywhere; }
+.ann-date { flex: none; width: 60px; overflow: hidden; border: 1px solid var(--line-strong); border-radius: 12px; background: var(--surface); text-align: center; }
+.ann-date span { display: block; padding: 2px; background: var(--navy); color: var(--sun); font-size: .8rem; }
+.ann-date b { display: block; font: 700 1.6rem/1.5 var(--font-display); }
+.ann-meta { display: flex; flex-wrap: wrap; gap: var(--space-2); color: var(--ink-2); font-size: .85rem; }
+.ann-meta span { padding: 2px 10px; border: 1px solid var(--line); border-radius: var(--radius-pill); background: var(--surface-2); }
+.ann-text { white-space: pre-line; overflow-wrap: anywhere; max-width: 70ch; line-height: 1.6; }
+.ann-actions { display: flex; flex-wrap: wrap; gap: var(--space-2); padding-top: var(--space-3); border-top: 1px solid var(--line); }
+@media (min-width: 820px) {
+  .ann.feature.has-photo { display: grid; grid-template-columns: 1.1fr 1fr; }
+  .ann.feature .ann-photo img { height: 100%; }
+}
+@media (max-width: 600px) {
+  .ann-fields { grid-template-columns: 1fr; }
+  .ann-tools input { max-width: none; }
+}
