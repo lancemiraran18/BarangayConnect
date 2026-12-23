@@ -90,3 +90,36 @@ dialog::backdrop { background: rgba(31, 27, 22, 0.5); }
 
 /* The signature: a navy ink stamp on the sample certificate. */
 .sample::after { border: 2px solid var(--navy); border-radius: 4px; color: var(--navy); letter-spacing: 0.12em; rotate: -8deg; animation: stamp 0.4s var(--ease) 1.1s forwards; }
+
+/* iPhone: a date box keeps its own width and pushes past the card unless its native look is off. */
+input[type="date"] { -webkit-appearance: none; appearance: none; display: block; width: 100%; min-width: 0; max-width: 100%; height: 44px; }
+input[type="date"]::-webkit-date-and-time-value { margin: 0; min-height: 1.5em; text-align: left; }
+.grid-2 > * { min-width: 0; }
+
+/* Phones: less card padding, full-width controls, no half-empty rows. */
+@media (max-width: 600px) {
+  .auth-form, .auth-side, .panel:not(.empty, .flush) { padding: var(--space-5) var(--space-4); }
+  .dialog-head, .dialog-body, .dialog-actions { padding-left: var(--space-4); padding-right: var(--space-4); }
+
+  .hero-actions .btn { width: 100%; }
+  .stub-top { flex-wrap: wrap; }
+  .tabs, .ann-chips { flex-wrap: wrap; overflow: visible; }
+  .toolbar input[type="search"], .toolbar select, .ann-tools input { width: 100%; max-width: none; }
+
+  .id-types { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .id-type span { gap: 8px; padding: 8px; }
+
+  #range { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #range > :last-child { grid-column: 1 / -1; }
+  #range .label { display: none; }
+  #range .btn { width: 100%; }
+
+  .figures > :last-child:nth-child(odd), .desk > :last-child:nth-child(odd) { grid-column: 1 / -1; }
+}
+
+/* Very small phones: the header and its links fit without overlapping. */
+@media (max-width: 360px) {
+  .site-header:not([data-auth="in"]) .nav a { padding: 0 8px; font-size: 0.85rem; }
+  .site-header:not([data-auth="in"]) .nav a::before { display: none; }
+  .site-header:not([data-auth="in"]) .who .btn { padding: 0 8px; }
+}
