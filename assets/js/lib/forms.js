@@ -1,8 +1,38 @@
 // The "about you" fields used by both registration and the resubmit form, plus their checks.
 import { esc, normalizePhone } from './format.js';
+import { PUROK_COUNT } from '../config.js';
 
 const today = () => new Date().toISOString().slice(0, 10);
 const err = (name) => `<p class="error-text" data-for="${name}" hidden></p>`;
+
+// The purok is saved inside the address text ("Purok 2, Mabini St."): certificates and purok texts read it there.
+const PUROK = /\b(?:purok|prk)\b\.?\s*0*(\d+)\b,?\s*/i;
+
+export function splitAddress(address) {
+  const text = String(address ?? '');
+  const street = text.replace(new RegExp(PUROK, 'gi'), '').replace(/^[\s,]+|[\s,]+$/g, '');
+  return { purok: PUROK.exec(text)?.[1] || '', street };
+}
+
+export const joinAddress = (purok, street) => [`Purok ${purok}`, splitAddress(street).street].filter(Boolean).join(', ');
+
+export function addressFields(address) {
+  const { purok, street } = splitAddress(address);
+  const options = Array.from({ length: PUROK_COUNT }, (_, i) => String(i + 1))
+    .map((n) => `<option value="${n}"${n === purok ? ' selected' : ''}>Purok ${n}</option>`).join('');
+  return `
+    <div class="grid-2">
+      <div class="field">
+        <label for="purok">Purok</label>
+        <select id="purok" name="purok" required><option value="">Choose a purok</option>${options}</select>${err('purok')}
+      </div>
+      <div class="field">
+        <label for="street">House number and street <span class="optional">Optional</span></label>
+        <input id="street" name="street" type="text" autocomplete="street-address" maxlength="120" value="${esc(street)}">
+        <p class="hint">You do not need to write the barangay name.</p>
+      </div>
+    </div>`;
+}
 
 export function detailFields(v = {}) {
   return `
@@ -25,11 +55,7 @@ export function detailFields(v = {}) {
         </select>${err('sex')}
       </div>
     </div>
-    <div class="field">
-      <label for="address">Address in the barangay</label>
-      <input id="address" name="address" type="text" autocomplete="street-address" value="${esc(v.address)}" required>
-      <p class="hint">House number, street, and purok. You do not need to write the barangay name.</p>${err('address')}
-    </div>
+    ${addressFields(v.address)}
     <div class="field">
       <label for="phone">Mobile number</label>
       <input id="phone" name="phone" type="tel" inputmode="numeric" autocomplete="tel" placeholder="09171234567" value="${esc(v.phone)}" required>
@@ -44,14 +70,14 @@ export function readDetails(form) {
     full_name: get('full_name').replace(/\s+/g, ' '),
     birthdate: get('birthdate'),
     sex: get('sex'),
-    address: get('address'),
+    address: get('purok') ? joinAddress(get('purok'), get('street')) : '',
     phone: normalizePhone(get('phone')),
   };
   const errors = {};
   if (values.full_name.split(' ').length < 2) errors.full_name = 'Enter your first name and surname.';
   if (!values.birthdate || values.birthdate > today()) errors.birthdate = 'Enter your date of birth.';
   if (!values.sex) errors.sex = 'Choose one.';
-  if (values.address.length < 5) errors.address = 'Enter your house number, street, and purok.';
+  if (!values.address) errors.purok = 'Choose your purok.';
   if (!values.phone) errors.phone = 'Enter an 11-digit mobile number, for example 09171234567.';
   return { values, errors };
 }

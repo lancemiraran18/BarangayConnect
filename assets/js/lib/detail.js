@@ -3,7 +3,7 @@
 const EMPTY = '<div class="pane-empty">Select a request from the list to see its details.</div>';
 
 export function detailView({ pane, dialog, emptyHtml = EMPTY }) {
-  const wide = () => window.matchMedia('(min-width: 1100px)').matches;
+  const wide = () => window.matchMedia('(min-width: 1200px)').matches;
   pane.innerHTML = emptyHtml;
   return {
     get wide() { return wide(); },

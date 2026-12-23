@@ -27,35 +27,14 @@
 .nav a[href="/announcements.html"] { --ic: var(--i-mega); }
 .nav a[href="/for-someone.html"] { --ic: var(--i-walk); }
 
-@media (min-width: 801px) {
-  .site-header { padding-top: var(--space-4); }
-  .bar { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--space-4); width: calc(100% - 48px); max-width: 1232px; padding: 20px 24px 14px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-l); box-shadow: var(--shadow-card); }
-  .brand { grid-area: 1 / 1; justify-self: start; padding: 0; background: none; border: 0; box-shadow: none; }
-  .brand svg { width: 58px; height: 58px; }
-  .brand b { font-size: 1.65rem; }
-  .brand small { max-width: none; font-size: 0.95rem; }
-  .who { grid-area: 1 / 2; margin: 0; }
-  .who .name { height: 48px; }
-  .nav { grid-area: 2 / 1 / 3 / -1; justify-content: safe center; gap: 4px; margin: 0; padding: 6px; background: var(--surface-2); box-shadow: none; }
-  .nav a { height: 46px; padding: 0 16px; font-size: 1rem; }
-  .nav a::before { width: 20px; height: 20px; }
-}
-
-/* ---------- Page banner ---------- */
-.page:has(#chips) > .page-head { align-items: center; padding: var(--space-6); border-radius: var(--radius-l); background: linear-gradient(115deg, var(--navy), var(--brand)); box-shadow: var(--shadow-card); }
-.page:has(#chips) h1 { display: flex; align-items: center; gap: var(--space-4); margin: 0; color: #fff; font-size: clamp(1.9rem, 4vw, 2.9rem); }
-.page:has(#chips) .page-head p { color: #dbe7ff; font-size: 1.05rem; }
-.page:has(#chips) #new { min-height: 50px; padding: 0 24px; background: var(--sun); border-color: var(--sun); color: var(--navy); box-shadow: none; }
-
 /* ---------- Icons ---------- */
-.page:has(#chips) h1::before, .ann-form .field label::before, .ann-form .check span::before, .ann-form button::before,
+.ann-form .field label::before, .ann-form .check span::before, .ann-form button::before,
 .ann-actions button::before, .ann-chips button::before, #new::before, #signout::before, #drop-text::before, .ann-grid > p::before {
   content: ""; flex: none; width: 18px; height: 18px; background: currentColor;
   -webkit-mask: var(--ic) center / contain no-repeat; mask: var(--ic) center / contain no-repeat;
 }
 .ann-form .field label, .ann-form .check span, .ann-form button, .ann-actions button, .ann-chips button, #new, #signout { display: inline-flex; align-items: center; justify-content: center; gap: 8px; }
 .ann-form .field label { justify-content: flex-start; }
-.page:has(#chips) h1::before { --ic: var(--i-mega); width: 52px; height: 52px; background: var(--sun); }
 #new::before { --ic: var(--i-plus); }
 #new[aria-expanded="true"]::before { --ic: var(--i-x); }
 #signout::before { --ic: var(--i-out); }
@@ -79,8 +58,6 @@ label[for="event"] { --ic: var(--i-cal); }
 .ann-form { display: grid; gap: var(--space-4); margin-bottom: var(--space-6); }
 .ann-fields { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-4); }
 .ann-fields .wide { grid-column: 1 / -1; }
-.ann-form input:not([type]) { width: 100%; min-height: 48px; padding: 0 16px; font: inherit; color: var(--ink); background: #fff; border: 1px solid var(--line-strong); border-radius: var(--radius-s); }
-.ann-form input:not([type]):focus { outline: none; border-color: var(--brand); box-shadow: 0 0 0 4px rgba(37, 99, 230, 0.18); }
 .ann-drop { position: relative; display: grid; place-items: center; min-height: 140px; padding: var(--space-4); border: 2px dashed var(--line-strong); border-radius: var(--radius-s); background: var(--surface-2); color: var(--ink-2); text-align: center; }
 .ann-drop:hover, .ann-drop:focus-within { border-color: var(--brand); background: var(--brand-tint); }
 .ann-drop input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
@@ -101,9 +78,9 @@ label[for="event"] { --ic: var(--i-cal); }
 
 /* ---------- Filters and search ---------- */
 .ann-tools { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); margin-bottom: var(--space-5); }
-.ann-tools input { width: 100%; max-width: 300px; min-height: 46px; }
+.ann-tools input { width: 100%; max-width: 300px; }
 .ann-chips { display: flex; gap: var(--space-2); max-width: 100%; overflow-x: auto; padding: 4px 0; }
-.ann-chips button { flex: none; min-height: 46px; padding: 0 18px; border: 1px solid var(--line-strong); border-radius: var(--radius-pill); background: var(--surface); color: var(--ink-2); font: inherit; cursor: pointer; }
+.ann-chips button { flex: none; min-height: 44px; padding: 0 var(--space-4); border: 1px solid var(--line-strong); border-radius: var(--radius-pill); background: var(--surface); color: var(--ink-2); font: inherit; cursor: pointer; }
 .ann-chips button[aria-pressed="true"] { background: var(--navy); border-color: var(--navy); color: #fff; }
 
 /* ---------- Cards ---------- */
@@ -135,8 +112,6 @@ label[for="event"] { --ic: var(--i-cal); }
 
 /* ---------- Phones ---------- */
 @media (max-width: 600px) {
-  .page:has(#chips) > .page-head { padding: var(--space-5); }
-  .page:has(#chips) h1::before { width: 36px; height: 36px; }
   .ann-fields { grid-template-columns: 1fr; }
   .ann-tools input { max-width: none; }
 }

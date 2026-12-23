@@ -58,16 +58,14 @@ dialog::backdrop { background: rgba(31, 27, 22, 0.5); }
 .btn-primary, .dz-empty b, input[type="file"]::file-selector-button { background: var(--brand); border-color: var(--brand); box-shadow: none; }
 .btn-primary:hover, .btn-primary:hover:not(:disabled), input[type="file"]:hover::file-selector-button,
 .dz-area:hover .dz-empty b, .dz.over .dz-empty b { background: var(--brand-dark); border-color: var(--brand-dark); box-shadow: none; transform: none; }
-.btn-sun, .nav a[aria-current="page"], .tab[aria-selected="true"], .desk-item[aria-pressed="true"],
+.btn-sun, .tab[aria-selected="true"], .desk-item[aria-pressed="true"],
 .form-section > h2::before, .steps li::before, .auth-side { background: var(--navy); border-color: var(--navy); box-shadow: none; }
 .btn-sun:hover { background: #0f2650; border-color: #0f2650; box-shadow: none; }
 .dz-area { background: var(--surface-2); }
 .next-step { background: var(--navy); }
 .next-step.is-ready { background: var(--ok); }
-.bars .col { background: var(--line-strong); }
-.bars .col:hover { background: var(--brand); }
-.page:has(#chips) > .page-head { background: var(--navy); box-shadow: none; }
-.page:has(#chips) #new { box-shadow: none; }
+.bars .col { background: var(--brand); border-radius: 3px 3px 0 0; }
+.bars .col:hover { background: var(--navy); }
 
 /* Hover: a border change, not a lift and a glow. */
 .desk-item:not(.is-skel):hover, .type:hover, .steps li:hover, .figure:not(.is-skel):hover { translate: none; border-color: var(--line-strong); box-shadow: var(--shadow-card); }
@@ -76,6 +74,7 @@ dialog::backdrop { background: rgba(31, 27, 22, 0.5); }
 /* Profile photos: a plain ring. */
 .avatar, .avatar-link .avatar, .avatar-xl .avatar { box-shadow: 0 0 0 2px var(--surface), 0 0 0 3px var(--line); }
 .avatar-link:hover { scale: 1; }
+.who .avatar { box-shadow: none; }
 .optional { background: var(--surface-2); }
 
 /* Loading placeholders in paper tones. */

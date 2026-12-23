@@ -8,18 +8,20 @@
 </head>
 <body>
   <header id="shell"></header>
-  <main id="main" class="page">
+  <main id="main" class="page narrow">
     <div class="page-head"><div><h1 id="heading">Request for a family member</h1><p>The person signs and collects at the hall with a valid ID.</p></div></div>
-    <form class="panel stack" id="f">
+    <form class="panel form" id="f">
       <div class="field"><label for="n">Full name of the person</label><input id="n" name="p_name" minlength="3" maxlength="80" required></div>
-      <div class="field"><label for="b">Birthdate</label><input id="b" name="p_birthdate" type="date" required></div>
-      <div class="field"><label for="s">Sex</label><select id="s" name="p_sex" required><option value="">Choose</option><option>Male</option><option>Female</option></select></div>
+      <div class="grid-2">
+        <div class="field"><label for="b">Birthdate</label><input id="b" name="p_birthdate" type="date" required></div>
+        <div class="field"><label for="s">Sex</label><select id="s" name="p_sex" required><option value="">Choose</option><option>Male</option><option>Female</option></select></div>
+      </div>
       <div class="field" id="rel"><label for="r">This person is my</label><select id="r" name="p_relation"><option>Parent</option><option>Child</option><option>Spouse</option><option>Sibling</option><option>Grandparent</option></select></div>
-      <div class="field" id="addr" hidden><label for="a">Address, with purok</label><input id="a" name="p_address" maxlength="150"></div>
+      <div id="addr" hidden></div>
       <div class="field" id="mob" hidden><label for="m">Mobile number (optional)</label><input id="m" name="p_phone" inputmode="numeric" pattern="09[0-9]{9}"></div>
       <div class="field"><label for="t">Certificate</label><select id="t" name="p_type"></select></div>
       <div class="field"><label for="p">Purpose</label><input id="p" name="p_purpose" minlength="3" maxlength="120" required></div>
-      <button class="btn btn-primary" type="submit">Send request</button>
+      <div><button class="btn btn-primary btn-lg" type="submit">Send request</button></div>
     </form>
   </main>
   <script src="/assets/js/vendor/supabase.js"></script>

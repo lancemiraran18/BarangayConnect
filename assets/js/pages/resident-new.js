@@ -18,7 +18,7 @@ $('#types').innerHTML = Object.entries(TYPES).map(([key, t]) => `
     <span><b>${esc(t.label)}</b><small>${esc(t.blurb)}</small></span>
   </label>`).join('');
 
-$('#info').innerHTML = `A certificate is valid for ${settings.validity_days} days after it is issued. We will text <b>${esc(profile.phone)}</b> when it is ready. Bring a valid ID when you collect it.`;
+$('#info').innerHTML = `A certificate is valid for ${settings.validity_days} days after it is issued. We will text <strong>${esc(profile.phone)}</strong> when it is ready. Bring a valid ID when you collect it.`;
 
 form.addEventListener('change', (e) => {
   if (e.target.name === 'type') {

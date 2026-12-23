@@ -42,14 +42,13 @@ body::before {
 .facts dt .sk, .facts dd .sk { margin: 5px 0; }
 
 /* The header while the page works out who is signed in. */
-#shell:empty { min-height: 76px; position: relative; }
-#shell:empty::before, #shell:empty::after {
-  content: ""; position: absolute; top: 12px; height: 48px; border-radius: var(--radius-pill);
+#shell:empty { min-height: 117px; background: var(--surface); border-bottom: 1px solid var(--line); position: relative; }
+body:has(#foot) #shell:empty { min-height: 69px; }
+#shell:empty::before {
+  content: ""; position: absolute; top: 14px; left: max(24px, calc(50% - 616px)); width: 200px; height: 40px; border-radius: var(--radius-pill);
   background: linear-gradient(100deg, #e1e9f6 30%, #f4f8fe 50%, #e1e9f6 70%) 120% 0 / 240% 100%; animation: sk 1.5s ease-in-out infinite;
 }
-#shell:empty::before { left: max(24px, calc(50% - 616px)); width: 236px; }
-#shell:empty::after { left: 50%; width: 520px; margin-left: -260px; height: 50px; }
-@media (max-width: 800px) { #shell:empty::after { display: none; } #shell:empty::before { left: 16px; } }
+@media (max-width: 800px) { #shell:empty { min-height: 69px; } #shell:empty::before { left: 16px; } }
 
 /* ---------- Profile photos ---------- */
 .avatar {

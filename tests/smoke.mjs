@@ -151,7 +151,7 @@ const SCENARIOS = {
     const set = (id, v) => { $(id).value = v; };
     set('#email', 'new@test.ph'); set('#password', 'LongEnough1'); set('#confirm', 'LongEnough1');
     set('#full_name', 'Juan Dela Cruz'); set('#birthdate', '1990-01-01'); set('#sex', 'Male');
-    set('#address', 'Purok 1, Main Street'); set('#phone', '09171234567'); $('#consent').checked = true;
+    set('#purok', '1'); set('#street', 'Main Street'); set('#phone', '09171234567'); $('#consent').checked = true;
     const national = document.querySelector('input[name="id_type"][value="national"]');
     national.checked = true; national.dispatchEvent(new window.Event('change', { bubbles: true }));
     for (const side of ['front', 'back']) {
@@ -161,6 +161,7 @@ const SCENARIOS = {
     }
     $('#register').dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true })); await sleep(40);
     t.ok(log.some((l) => l.signUp && l.signUp.email === 'new@test.ph'), 'sign-up was sent');
+    t.eq(log.find((l) => l.signUp)?.signUp.options.data.address, 'Purok 1, Main Street', 'purok saved inside the address');
     t.ok(text('#form-error').includes('Too many emails'), 'explains the email limit in plain words');
     t.ok(!$('#done') || $('#done').hidden, 'does not claim the account was created');
   } },
@@ -169,14 +170,27 @@ const SCENARIOS = {
     $('#register').dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true }));
     await sleep(20);
     const shown = $$('.error-text').filter((e) => !e.hidden).map((e) => e.dataset.for);
-    for (const f of ['full_name', 'birthdate', 'sex', 'address', 'phone', 'email', 'password', 'id_type', 'id_front', 'id_back', 'consent']) t.ok(shown.includes(f), `error shown for ${f}`);
+    for (const f of ['full_name', 'birthdate', 'sex', 'purok', 'phone', 'email', 'password', 'id_type', 'id_front', 'id_back', 'consent']) t.ok(shown.includes(f), `error shown for ${f}`);
     t.ok(!log.some((l) => l.signUp), 'no sign-up sent while invalid');
+    const { splitAddress, joinAddress } = await import('../assets/js/lib/forms.js');
+    t.eq(joinAddress('2', 'purok 5, Mabini St.'), 'Purok 2, Mabini St.', 'typed purok does not override the chosen one');
+    t.eq(JSON.stringify(splitAddress('12 Rizal St., Prk. 3')), '{"purok":"3","street":"12 Rizal St."}', 'old address splits for editing');
   } },
   'verify page, valid code': { html: 'verify.html', uid: null, query: '?c=abcd-ef12-3456', async check(t, log) {
     t.eq($('#code').value, 'ABCD-EF12-3456', 'code formatted in the box');
     t.ok(text('#result').includes('This certificate is valid'), 'valid result');
     t.ok(text('#result').includes('Maria Santos'), 'holder shown');
     t.ok(log.some((l) => l.rpc === 'verify_certificate' && l.args.p_code === 'abcd-ef12-3456'), 'rpc called with code');
+  } },
+  'walk-in: purok dropdown': { html: 'for-someone.html', uid: 's-1', async check(t, log) {
+    const { PUROK_COUNT } = await import('../assets/js/config.js');
+    t.eq($$('#purok option').length, PUROK_COUNT + 1, 'one option per purok plus the prompt');
+    const set = (id, v) => { $(id).value = v; };
+    set('#n', 'Walk In'); set('#b', '1960-01-01'); set('#s', 'Female'); set('#purok', '4'); set('#street', 'Mabini St.'); set('#p', 'Work');
+    $('#f button[type="submit"]').click(); await sleep(40);
+    const call = log.find((l) => l.rpc === 'file_for');
+    t.eq(call?.args.p_address, 'Purok 4, Mabini St.', 'purok sent inside the address');
+    t.ok(call && !('purok' in call.args) && !('street' in call.args), 'only database parameters sent');
   } },
   'register: ID picker': { html: 'register.html', uid: null, async check(t) {
     t.eq($$('.id-type').length, 11, 'eleven ID types to choose from');
@@ -445,12 +459,12 @@ async function runOne(name) {
   w.eval(fs.readFileSync(path.join(ROOT, 'assets/js/vendor/qrcode.js'), 'utf8'));
   w.HTMLDialogElement.prototype.showModal = function () { this.setAttribute('open', ''); };
   w.HTMLDialogElement.prototype.close = function (v) { this.removeAttribute('open'); if (v !== undefined) this.returnValue = v; this.dispatchEvent(new w.Event('close')); };
-  w.matchMedia = () => ({ matches: !!sc.wide, addEventListener() {}, addListener() {} });
+  w.matchMedia = (q) => ({ matches: /reduced-motion/.test(q) || !!sc.wide, addEventListener() {}, addListener() {} });
   w.confirm = () => true;
   globalThis.URL.createObjectURL = () => 'blob:mock';
   globalThis.URL.revokeObjectURL = () => {};
   w.scrollTo = () => {};
-  Object.assign(globalThis, { window: w, document: w.document, location: w.location, history: w.history, sessionStorage: w.sessionStorage, confirm: w.confirm, FormData: w.FormData, Blob: w.Blob });
+  Object.assign(globalThis, { window: w, document: w.document, location: w.location, history: w.history, sessionStorage: w.sessionStorage, confirm: w.confirm, FormData: w.FormData, Blob: w.Blob, matchMedia: w.matchMedia, Image: w.Image });
   globalThis.document.$ = undefined;
   Object.assign(globalThis, { $, $$, text, click, type, sleep, log });
 
